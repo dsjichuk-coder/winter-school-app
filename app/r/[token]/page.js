@@ -36,6 +36,12 @@ export default function ParentReport() {
         <div className="card"><div className="muted">16시 이후 자율</div><div className="v" style={{ color: 'var(--self)' }}>{fmtDur(r.today.self)}</div></div>
         <div className="card"><div className="muted">함께한 학생 평균</div><div className="v">{r.classAvg != null ? fmtDur(r.classAvg) : '-'}</div></div>
       </div>
+      {(r.attendance?.day_goal || r.attendance?.reflection) && (
+        <div className="card">
+          {r.attendance?.day_goal && <div><span className="muted">오늘의 목표</span><div style={{ fontWeight: 600, marginTop: 4 }}>“{r.attendance.day_goal}”</div></div>}
+          {r.attendance?.reflection && <div style={{ marginTop: 10 }}><span className="muted">오늘 느낀 점</span><div style={{ fontWeight: 600, marginTop: 4 }}>“{r.attendance.reflection}”</div></div>}
+        </div>
+      )}
       <div className="card">
         <h3 style={{ marginBottom: 10 }}>칸별 계획과 기록</h3>
         {!rows.length && <div className="muted">기록이 없습니다.</div>}

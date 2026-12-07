@@ -12,6 +12,7 @@ export const GET = route(async (req) => {
   const u = await update('students', s.id, { memo: 'checked ' + new Date().toISOString() });
   const q = await insert('questions', { student_id: s.id, question: 'selftest', status: 'answered' });
   const im = await insert('question_images', { question_id: q.id, data: 'data:image/png;base64,AA==' });
+  const cu = await insert('curriculum', { student_id: s.id, subject: '수학', title: 'selftest', total: 1, active: false });
   const qs = await list('questions', { eq: { student_id: s.id }, order: ['created_at', 'desc'], limit: 1 });
-  return ok({ insertOk: !!s.id, updateOk: u.memo.startsWith('checked'), listOk: qs[0]?.id === q.id, imageOk: !!im.id, ms: Date.now() - t0 });
+  return ok({ insertOk: !!s.id, updateOk: u.memo.startsWith('checked'), listOk: qs[0]?.id === q.id, imageOk: !!im.id, curriculumOk: !!cu.id, ms: Date.now() - t0 });
 });

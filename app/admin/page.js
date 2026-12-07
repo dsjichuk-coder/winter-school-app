@@ -130,6 +130,11 @@ function DayDetail({ r, onClose, onSaved, setErr }) {
     <div className="overlay" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 760 }} onClick={(e) => e.stopPropagation()}>
         <div className="row between"><h2>{r.student.name} · {fmtDate(r.date)}</h2><button className="small ghost" onClick={onClose}>닫기</button></div>
+        <div style={{ marginTop: 10, fontSize: 14, lineHeight: 1.7 }}>
+          {r.student.goal && <div><span className="muted">윈터스쿨 목표</span> “{r.student.goal}”</div>}
+          <div><span className="muted">오늘의 목표</span> {r.attendance?.day_goal ? `“${r.attendance.day_goal}”` : '-'}</div>
+          <div><span className="muted">오늘 느낀 점</span> {r.attendance?.reflection ? `“${r.attendance.reflection}”` : '-'}</div>
+        </div>
         <div className="tscroll" style={{ marginTop: 12 }}><table>
           <thead><tr><th>시간</th><th>과목</th><th>교재·범위</th><th>순공</th><th>완성도</th></tr></thead>
           <tbody>
