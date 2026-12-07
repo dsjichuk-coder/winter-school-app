@@ -54,31 +54,26 @@ export default function Month() {
 
       <div className="month-main">
         <div className="card">
-          <div className="row between" style={{ marginBottom: 6 }}>
-            <h3 style={{ fontSize: 20 }}>두 달 계획</h3>
-            <div style={{ textAlign: 'right' }}>
-              <b style={{ fontSize: 20 }}>{d.totalPct != null ? `전체 ${d.totalPct}%` : ''}</b>
-              <div className="muted" style={{ fontSize: 13 }}>{d.period?.started ? `오늘까지 계획대로면 ${d.period.expectedPct}% (${d.period.passed}/${d.period.days}일)` : `${d.period?.start?.slice(5).replace('-', '/')}부터 시작`}</div>
-            </div>
-          </div>
-          <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>과목별로 두 달 동안 끝낼 교재·강의를 적어 두세요. 매일 칸에 분량을 적고 완성도를 고르면 여기 진척도가 올라가요.</p>
-          {!d.items.length && <div className="muted" style={{ padding: '14px 0' }}>아직 계획이 없어요. 아래에서 첫 교재를 추가해 보세요.</div>}
-          {subjects.map((s) => (
-            <div key={s} className="subj-block">
-              <h4><span className="dot" style={{ background: subjectColor(s) }} />{subj(s)}</h4>
-              {d.items.filter((x) => x.subject === s).map((it) => (
-                <div key={it.id}>
-                  <PaceBar item={it} period={d.period} />
-                  <div className="row between" style={{ fontSize: 13, marginTop: -4, marginBottom: 6 }}>
-                    <span className="muted">{m}월에 {it.doneMonth}{it.unit} 진행</span>
-                    <button className="small ghost" onClick={() => setForm({ ...it })}>고치기</button>
+          <div className="row between"><h3 style={{ fontSize: 20 }}>지금까지 공부한 시간</h3>{d.cumulative?.first && <span className="muted" style={{ fontSize: 13 }}>{fmtDate(d.cumulative.first)}부터</span>}</div>
+          <div className="big" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-1px', margin: '10px 0 2px', fontVariantNumeric: 'tabular-nums' }}>{fmtDur(d.cumulative?.total || 0)}</div>
+          <div className="muted" style={{ fontSize: 15 }}>{d.cumulative?.days || 0}일 공부 · 하루 평균 {fmtDur(d.cumulative?.avg || 0)}</div>
+          <div style={{ marginTop: 22, fontWeight: 700, marginBottom: 10 }}>과목별 누적</div>
+          {!d.cumulative?.bySubject?.length ? <div className="muted">아직 기록이 없어요.</div> : (
+            <div style={{ display: 'grid', gap: 12 }}>
+              {d.cumulative.bySubject.map(([k, sec]) => (
+                <div key={k}>
+                  <div className="row between" style={{ alignItems: 'baseline' }}>
+                    <span style={{ fontWeight: 700, color: subjectColor(k) }}>{subj(k)}</span>
+                    <span><b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{fmtDur(sec)}</b> <span className="muted" style={{ fontSize: 13 }}>{Math.round((sec / d.cumulative.total) * 100)}%</span></span>
+                  </div>
+                  <div style={{ height: 10, background: '#eef0f3', borderRadius: 6, marginTop: 4 }}>
+                    <div style={{ width: `${Math.max(3, (sec / d.cumulative.bySubject[0][1]) * 100)}%`, height: '100%', background: subjectColor(k), borderRadius: 6 }} />
                   </div>
                 </div>
               ))}
             </div>
-          ))}
-          {form ? <ItemForm f={form} onSave={saveItem} onCancel={() => setForm(null)} onRemove={form.id ? () => saveItem({ id: form.id, remove: true }) : null} />
-            : <button className="dark" style={{ width: '100%', marginTop: 6 }} onClick={() => setForm({ subject: '', title: '', total: '', unit: '강' })}>교재·강의 추가</button>}
+          )}
+          <div className="muted" style={{ fontSize: 13, marginTop: 16 }}>특강·수업 출석 인정 시간도 포함돼요.</div>
         </div>
 
         <div>
@@ -135,6 +130,39 @@ export default function Month() {
             )}
           </div>
         </div>
+      </div>
+
+      <div style={{ marginTop: 18 }}>
+        <div className="card plan-card">
+          <div className="row between" style={{ marginBottom: 6 }}>
+            <h3 style={{ fontSize: 20 }}>두 달 계획</h3>
+            <div style={{ textAlign: 'right' }}>
+              <b style={{ fontSize: 20 }}>{d.totalPct != null ? `전체 ${d.totalPct}%` : ''}</b>
+              <div className="muted" style={{ fontSize: 13 }}>{d.period?.started ? `오늘까지 계획대로면 ${d.period.expectedPct}% (${d.period.passed}/${d.period.days}일)` : `${d.period?.start?.slice(5).replace('-', '/')}부터 시작`}</div>
+            </div>
+          </div>
+          <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>과목별로 두 달 동안 끝낼 교재·강의를 적어 두세요. 매일 칸에 분량을 적고 완성도를 고르면 여기 진척도가 올라가요.</p>
+          {!d.items.length && <div className="muted" style={{ padding: '14px 0' }}>아직 계획이 없어요. 아래에서 첫 교재를 추가해 보세요.</div>}
+          <div className="plan-grid">
+          {subjects.map((s) => (
+            <div key={s} className="subj-block">
+              <h4><span className="dot" style={{ background: subjectColor(s) }} />{subj(s)}</h4>
+              {d.items.filter((x) => x.subject === s).map((it) => (
+                <div key={it.id}>
+                  <PaceBar item={it} period={d.period} />
+                  <div className="row between" style={{ fontSize: 13, marginTop: -4, marginBottom: 6 }}>
+                    <span className="muted">{m}월에 {it.doneMonth}{it.unit} 진행</span>
+                    <button className="small ghost" onClick={() => setForm({ ...it })}>고치기</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+          </div>
+          {form ? <ItemForm f={form} onSave={saveItem} onCancel={() => setForm(null)} onRemove={form.id ? () => saveItem({ id: form.id, remove: true }) : null} />
+            : <button className="dark" style={{ width: '100%', marginTop: 6 }} onClick={() => setForm({ subject: '', title: '', total: '', unit: '강' })}>교재·강의 추가</button>}
+        </div>
+
       </div>
     </div>
   );

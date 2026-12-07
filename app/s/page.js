@@ -83,12 +83,20 @@ export default function Hub() {
           <div className="row between"><h2>오늘</h2>{running ? <span className="chip" style={{ background: subjectColor(runSlot?.plan?.subject) }}>{subj(runSlot?.plan?.subject) || '공부'} 중</span> : null}</div>
           <div>
             <div className="muted">오늘 순공</div>
-            <div className="big">{fmtDur(todayTotal)}</div>
+            <div className="row" style={{ alignItems: 'baseline', gap: 10 }}>
+              <div className="big">{fmtDur(todayTotal)}</div>
+              <span className="muted" style={{ fontSize: 18 }}>/ 목표 {fmtDur(goal)}</span>
+            </div>
+            <div style={{ height: 12, background: '#eef0f3', borderRadius: 7, marginTop: 10, overflow: 'hidden' }}>
+              <div style={{ width: `${Math.min(100, (todayTotal / goal) * 100)}%`, height: '100%', background: todayTotal >= goal ? '#12a27b' : 'var(--blue)', borderRadius: 7 }} />
+            </div>
+            <div style={{ fontSize: 14, marginTop: 6, color: 'var(--sub)' }}>
+              {todayTotal >= goal ? <b style={{ color: '#12a27b' }}>오늘 목표 달성!</b> : <>목표까지 <b style={{ color: 'var(--text)' }}>{fmtDur(goal - todayTotal)}</b> 남음 · {Math.floor((todayTotal / goal) * 100)}%</>}
+            </div>
           </div>
-          <SlotBlocks slots={d.slots} running={running} size={36} />
-          <div style={{ paddingBottom: 18 }}>
-            <Bar label="하루 목표" value={todayTotal} max={Math.max(goal * 1.4, todayTotal)} right={null}
-              marks={[{ at: goal, label: `${goal / 3600}시간` }]} />
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6 }}>오늘 시간표</div>
+            <SlotBlocks slots={d.slots} running={running} size={34} />
           </div>
           <div className="goal-line">
             {d.attendance?.day_goal ? <>오늘의 목표 <b>“{d.attendance.day_goal}”</b></> : '들어가면 먼저 오늘의 목표를 한 문장으로 적어요.'}
