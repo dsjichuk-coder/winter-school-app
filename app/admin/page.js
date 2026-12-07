@@ -1,0 +1,317 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/client';
+import Bar from '@/components/Bar';
+import { MONTH_GOALS, fmtDur, hm, fmtDate, currentSlot } from '@/lib/config';
+import { checkinText, reportText, reportImage, shareToKakao } from '@/lib/share';
+
+export default function Admin() {
+  const [authed, setAuthed] = useState(null);
+  const [tab, setTab] = useState('now');
+  const [ov, setOv] = useState(null);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    try { setOv(await api('/api/admin/overview')); setAuthed(true); }
+    catch (e) { if (e.status === 401) setAuthed(false); else setErr(e.message); }
+  }, []);
+  useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
+
+  if (authed === false) return <Login onOk={load} />;
+  if (!ov) return <div style={{ padding: 40 }} className="muted">{err || '불러오는 중…'}</div>;
+
+  const unsent = ov.notices.filter((n) => !n.sent_at).length;
+  return (
+    <div>
+      {ov.demo && <div className="demo">데모 모드 · 가짜 데이터입니다 (서버 재시작 시 초기화)</div>}
+      <div className="admin">
+        <div className="row between wrap">
+          <div>
+            <h1>크쌤 관리자</h1>
+            <div className="muted">{fmtDate(ov.date)} · 함께한 학생 평균 순공 {ov.classAvg != null ? fmtDur(ov.classAvg) : '-'}</div>
+          </div>
+          <div className="row">
+            <button className="ghost small" onClick={load}>새로고침</button>
+            <button className="ghost small" onClick={async () => { await api('/api/admin/logout', {}); location.reload(); }}>로그아웃</button>
+          </div>
+        </div>
+        <div className="tabs">
+          {[['now', '오늘 현황'], ['kakao', `카톡 보내기${unsent ? ` (${unsent})` : ''}`], ['month', '월간·보상'], ['q', `질문${ov.pendingQ ? ` (${ov.pendingQ})` : ''}`], ['students', '학생 관리']].map(([k, l]) => (
+            <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
+          ))}
+        </div>
+        {err && <div className="err" onClick={() => setErr('')}>{err}</div>}
+        {tab === 'now' && <NowTab ov={ov} reload={load} setErr={setErr} />}
+        {tab === 'kakao' && <KakaoTab ov={ov} reload={load} setErr={setErr} />}
+        {tab === 'month' && <MonthTab />}
+        {tab === 'q' && <QTab reload={load} />}
+        {tab === 'students' && <StudentsTab reload={load} />}
+      </div>
+    </div>
+  );
+}
+
+function Login({ onOk }) {
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState('');
+  return (
+    <div className="kiosk" style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <form className="card" style={{ width: 360 }} onSubmit={async (e) => {
+        e.preventDefault();
+        try { await api('/api/admin/login', { password: pw }); onOk(); } catch (x) { setErr(x.message); }
+      }}>
+        <h2 style={{ marginBottom: 14 }}>관리자 로그인</h2>
+        <input type="password" placeholder="비밀번호" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus />
+        {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
+        <button className="primary" style={{ width: '100%', marginTop: 12 }}>로그인</button>
+      </form>
+    </div>
+  );
+}
+
+function NowTab({ ov, reload, setErr }) {
+  const [detail, setDetail] = useState(null);
+  const act = async (studentId, action) => { try { await api('/api/admin/day', { studentId, action }); reload(); } catch (e) { setErr(e.message); } };
+  const cur = currentSlot();
+  return (
+    <>
+      <div className="grid-cards">
+        {ov.rows.map((r) => {
+          const a = r.attendance;
+          const status = !a ? ['none', '미등원'] : a.check_out ? ['out', `하원 ${hm(a.check_out)}`] : ['in', `등원 ${hm(a.check_in)}`];
+          const runSlot = r.running ? r.slots.find((s) => s.no === r.running.slot) : null;
+          return (
+            <div key={r.student.id} className="card">
+              <div className="row between">
+                <div><b style={{ fontSize: 18 }}>{r.student.name}</b> <span className="muted" style={{ fontSize: 13 }}>{r.student.seat ? `${r.student.seat}번` : ''} {r.student.grade}</span></div>
+                <span className={`badge ${status[0]}`}>{status[1]}</span>
+              </div>
+              <div style={{ margin: '10px 0' }}>
+                {r.running
+                  ? <span className="badge run">{runSlot?.label} 공부 중 · {hm(r.running.started_at)}~</span>
+                  : a && !a.check_out ? <span className="badge warn">{cur ? `${cur.label} 시간인데 타이머 꺼짐` : '휴식'}</span> : null}
+              </div>
+              <Bar label="오늘" value={r.today.total} self={r.today.self} max={Math.max((r.student.daily_goal_hours || 7) * 3600 * 1.3, r.today.total)}
+                right={<b>{fmtDur(r.today.total)}</b>} />
+              <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>
+                완성도 {r.today.avgCompletion ?? '-'}% · 계획 {r.planned}/{r.slots.length}칸 · 자율 {fmtDur(r.today.self)} · 이번 달 {fmtDur(r.month.total)}
+              </div>
+              <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
+                <button className="small" onClick={() => setDetail(r)}>계획·기록 보기</button>
+                {a && <button className={`small ${a.plan_checked_at ? '' : 'primary'}`} onClick={() => act(r.student.id, 'planCheck')}>{a.plan_checked_at ? '계획 확인 ✓' : '계획 확인'}</button>}
+                {!a && <button className="small ghost" onClick={() => act(r.student.id, 'checkin')}>수동 등원</button>}
+                {a && !a.check_out && <button className="small ghost" onClick={() => act(r.student.id, 'checkout')}>수동 하원</button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {!ov.rows.length && <div className="card muted">학생 관리 탭에서 학생을 먼저 등록해 주세요.</div>}
+      <div className="row" style={{ marginTop: 18 }}>
+        <button className="ghost small" onClick={() => act(null, 'closeDay')}>오늘 마감 (남은 학생 모두 하원 처리)</button>
+        <span className="muted" style={{ fontSize: 13 }}>매일 20:10에 자동 마감됩니다.</span>
+      </div>
+      {detail && <DayDetail r={detail} onClose={() => setDetail(null)} />}
+    </>
+  );
+}
+
+function DayDetail({ r, onClose }) {
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" style={{ maxWidth: 760 }} onClick={(e) => e.stopPropagation()}>
+        <div className="row between"><h2>{r.student.name} · {fmtDate(r.date)}</h2><button className="small ghost" onClick={onClose}>닫기</button></div>
+        <table style={{ marginTop: 12 }}>
+          <thead><tr><th>시간</th><th>과목</th><th>교재·범위</th><th>순공</th><th>완성도</th></tr></thead>
+          <tbody>
+            {r.slots.map((s) => (
+              <tr key={s.no}>
+                <td style={{ color: s.type === 'self' ? 'var(--self)' : undefined }}>{s.start} {s.label}</td>
+                <td>{s.plan?.subject || '-'}</td>
+                <td>{[s.plan?.material, s.plan?.range_text].filter(Boolean).join(' / ') || '-'}</td>
+                <td>{s.summary.count ? fmtDur(s.summary.total) : '-'}</td>
+                <td>{s.summary.avgCompletion != null ? `${s.summary.avgCompletion}%` : '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="row" style={{ marginTop: 12 }}>
+          <a href={`/r/${r.student.report_token}?date=${r.date}`} target="_blank" rel="noreferrer">학부모 리포트 화면 열기</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KakaoTab({ ov, reload, setErr }) {
+  const [busy, setBusy] = useState(null);
+  const [msg, setMsg] = useState('');
+  async function send(n, withImage) {
+    setBusy(n.id); setMsg('');
+    try {
+      const { report } = await api(`/api/admin/notices?id=${n.id}`);
+      const text = n.kind === 'checkin' ? checkinText(n, report) : reportText(report, location.origin);
+      const blob = n.kind === 'report' && withImage ? await reportImage(report) : null;
+      const how = await shareToKakao({ text, blob, filename: `${report.student.name}_${report.date}.png` });
+      await api('/api/admin/notices', { id: n.id });
+      if (how === 'copied') setMsg('이 기기는 공유창을 지원하지 않아 문구를 복사했습니다. 카카오톡에 붙여넣어 주세요.');
+      reload();
+    } catch (e) {
+      if (e.name !== 'AbortError') setErr(e.message);
+    }
+    setBusy(null);
+  }
+  const groups = [['미발송', ov.notices.filter((n) => !n.sent_at)], ['보냄', ov.notices.filter((n) => n.sent_at)]];
+  return (
+    <div>
+      <div className="card" style={{ marginBottom: 12, fontSize: 14 }}>
+        대세님 휴대폰에서 이 화면을 열고 <b>보내기</b>를 누르면 공유창이 뜹니다. <b>카카오톡 → 학부모 대화방</b>을 고르면 발송됩니다.
+        보내고 나면 자동으로 &lsquo;보냄&rsquo;으로 옮겨집니다. 등원 알림은 문구만, 일일 리포트는 이미지와 문구가 함께 갑니다.
+      </div>
+      {msg && <div className="card" style={{ marginBottom: 12 }}>{msg}</div>}
+      {groups.map(([title, list]) => (
+        <div key={title} style={{ marginBottom: 18 }}>
+          <h3 style={{ marginBottom: 8 }}>{title} {list.length}</h3>
+          <table>
+            <tbody>
+              {list.map((n) => (
+                <tr key={n.id}>
+                  <td style={{ width: 90 }}>{fmtDate(n.date)}</td>
+                  <td><b>{n.student.name}</b> <span className="muted">{n.student.parent_name} {n.student.parent_phone}</span></td>
+                  <td>{n.kind === 'checkin' ? <span className="badge in">등원 알림</span> : <span className="badge run">일일 리포트</span>}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    {n.kind === 'report' && <button className="small ghost" disabled={busy === n.id} onClick={() => send(n, false)} style={{ marginRight: 6 }}>문구만</button>}
+                    <button className={`small ${n.sent_at ? '' : 'primary'}`} disabled={busy === n.id} onClick={() => send(n, true)}>{n.sent_at ? '다시 보내기' : '보내기'}</button>
+                  </td>
+                </tr>
+              ))}
+              {!list.length && <tr><td className="muted">없음</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MonthTab() {
+  const [ym, setYm] = useState(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7));
+  const [d, setD] = useState(null);
+  useEffect(() => { api(`/api/admin/month?ym=${ym}`).then(setD).catch(() => {}); }, [ym]);
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} style={{ width: 200 }} />
+        <span className="muted">월 {MONTH_GOALS.join('시간 · ')}시간 달성 시 보상 (자율 시간 포함)</span>
+      </div>
+      <table>
+        <thead><tr><th>학생</th><th>출석일</th><th>월 순공</th><th>자율</th><th>평균 완성도</th><th style={{ width: '35%' }}>진행</th><th>보상</th></tr></thead>
+        <tbody>
+          {d?.rows.map((r) => (
+            <tr key={r.student.id}>
+              <td><b>{r.student.name}</b></td>
+              <td>{r.days}일</td>
+              <td>{fmtDur(r.total)}</td>
+              <td>{fmtDur(r.self)}</td>
+              <td>{r.avgCompletion ?? '-'}%</td>
+              <td><Bar label="" value={r.total} self={r.self} max={Math.max(110 * 3600, r.total)} marks={[]} /></td>
+              <td>{MONTH_GOALS.filter((g) => r.total >= g * 3600).map((g) => <span key={g} className="badge in" style={{ marginRight: 4 }}>{g}h</span>)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function QTab({ reload }) {
+  const [qs, setQs] = useState([]);
+  const [ans, setAns] = useState({});
+  const load = () => api('/api/admin/questions').then((r) => setQs(r.questions));
+  useEffect(() => { load(); }, []);
+  return (
+    <div>
+      <div className="card muted" style={{ marginBottom: 12, fontSize: 14 }}>학생 질문이 여기 쌓입니다. 2차에 수능 기출 AI가 먼저 답하도록 연결할 예정이고, 지금은 크쌤이 직접 답합니다.</div>
+      {qs.map((q) => (
+        <div key={q.id} className="card" style={{ marginBottom: 10 }}>
+          <div className="muted" style={{ fontSize: 13 }}>{q.student_name} · {q.subject} · {fmtDate(q.created_at.slice(0, 10))} {hm(q.created_at)}</div>
+          <div style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{q.question}</div>
+          {q.answer ? <div style={{ color: 'var(--blue)', whiteSpace: 'pre-wrap' }}>{q.answered_by === 'ai' ? 'AI' : '크쌤'}: {q.answer}</div> : (
+            <div className="row">
+              <input placeholder="답변 입력" value={ans[q.id] || ''} onChange={(e) => setAns({ ...ans, [q.id]: e.target.value })} />
+              <button className="primary small" onClick={async () => { await api('/api/admin/questions', { id: q.id, answer: ans[q.id] }); load(); reload(); }}>답변</button>
+            </div>
+          )}
+        </div>
+      ))}
+      {!qs.length && <div className="muted">아직 질문이 없습니다.</div>}
+    </div>
+  );
+}
+
+const EMPTY = { name: '', grade: '', school: '', seat: '', pin: '', parent_name: '', parent_phone: '', daily_goal_hours: 7, memo: '', active: true };
+function StudentsTab({ reload }) {
+  const [list, setList] = useState([]);
+  const [edit, setEdit] = useState(null);
+  const [err, setErr] = useState('');
+  const load = () => api('/api/admin/students').then((r) => setList(r.students));
+  useEffect(() => { load(); }, []);
+  async function save() {
+    try { await api('/api/admin/students', edit); setEdit(null); load(); reload(); } catch (e) { setErr(e.message); }
+  }
+  const f = (k, label, props = {}) => (
+    <label>{label}<input value={edit[k] ?? ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} {...props} /></label>
+  );
+  return (
+    <div>
+      <button className="primary" onClick={() => { setErr(''); setEdit({ ...EMPTY }); }} style={{ marginBottom: 12 }}>학생 추가</button>
+      <table>
+        <thead><tr><th>자리</th><th>이름</th><th>학년·학교</th><th>학부모</th><th>상태</th><th>리포트 링크</th><th></th></tr></thead>
+        <tbody>
+          {list.map((s) => (
+            <tr key={s.id} style={{ opacity: s.active ? 1 : .5 }}>
+              <td>{s.seat ?? '-'}</td>
+              <td><b>{s.name}</b></td>
+              <td>{s.grade} {s.school}</td>
+              <td>{s.parent_name} {s.parent_phone}</td>
+              <td>{s.active ? '재원' : '중단'}</td>
+              <td><a href={`/r/${s.report_token}`} target="_blank" rel="noreferrer">열기</a></td>
+              <td><button className="small" onClick={() => { setErr(''); setEdit({ ...s, pin: '' }); }}>수정</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {edit && (
+        <div className="overlay" onClick={() => setEdit(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginBottom: 12 }}>{edit.id ? '학생 수정' : '학생 추가'}</h2>
+            <div className="form-grid">
+              {f('name', '이름')}
+              {f('seat', '자리 번호', { inputMode: 'numeric' })}
+              {f('grade', '학년 (예: 예비고1)')}
+              {f('school', '학교')}
+              {f('pin', edit.id ? 'PIN 변경 (비우면 유지)' : 'PIN 4자리', { inputMode: 'numeric', maxLength: 4 })}
+              {f('daily_goal_hours', '하루 목표 시간', { inputMode: 'numeric' })}
+              {f('parent_name', '학부모 이름')}
+              {f('parent_phone', '학부모 연락처')}
+            </div>
+            <label className="muted" style={{ display: 'block', marginTop: 10, fontSize: 13 }}>메모 (상담 내용, 인강 처방 등)
+              <textarea rows={3} value={edit.memo || ''} onChange={(e) => setEdit({ ...edit, memo: e.target.value })} />
+            </label>
+            {edit.id && (
+              <div className="row" style={{ marginTop: 10, fontSize: 14 }}>
+                <label className="row" style={{ gap: 6 }}><input type="checkbox" style={{ width: 'auto' }} checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> 재원 중</label>
+                <label className="row" style={{ gap: 6 }}><input type="checkbox" style={{ width: 'auto' }} checked={!!edit.resetToken} onChange={(e) => setEdit({ ...edit, resetToken: e.target.checked })} /> 리포트 링크 새로 발급</label>
+              </div>
+            )}
+            {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
+            <div className="row" style={{ marginTop: 14 }}>
+              <button className="ghost grow" onClick={() => setEdit(null)}>취소</button>
+              <button className="primary grow" onClick={save}>저장</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

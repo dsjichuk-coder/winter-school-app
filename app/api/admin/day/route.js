@@ -1,0 +1,29 @@
+import { route, ok, fail, body, requireAdmin } from '@/lib/api';
+import { one, update } from '@/lib/store';
+import { fullReport, checkIn, checkOut, closeDay } from '@/lib/logic';
+import { todayStr } from '@/lib/config';
+
+export const dynamic = 'force-dynamic';
+export const GET = route(async (req) => {
+  if (!(await requireAdmin())) return fail('관리자 로그인이 필요합니다', 401);
+  const u = new URL(req.url).searchParams;
+  const s = await one('students', { eq: { id: u.get('studentId') } });
+  if (!s) return fail('학생을 찾을 수 없습니다', 404);
+  return ok(await fullReport(s, u.get('date') || todayStr()));
+});
+// action: checkin | checkout | planCheck | closeDay
+export const POST = route(async (req) => {
+  if (!(await requireAdmin())) return fail('관리자 로그인이 필요합니다', 401);
+  const { studentId, action } = await body(req);
+  if (action === 'closeDay') return ok(await closeDay());
+  const s = await one('students', { eq: { id: studentId } });
+  if (!s) return fail('학생을 찾을 수 없습니다', 404);
+  if (action === 'checkin') await checkIn(s);
+  else if (action === 'checkout') await checkOut(s.id);
+  else if (action === 'planCheck') {
+    const att = await one('attendance', { eq: { student_id: s.id, date: todayStr() } });
+    if (!att) return fail('아직 등원 전입니다');
+    await update('attendance', att.id, { plan_checked_at: att.plan_checked_at ? null : new Date().toISOString() });
+  } else return fail('알 수 없는 동작');
+  return ok({ ok: true });
+});

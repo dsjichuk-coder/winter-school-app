@@ -1,0 +1,10 @@
+{
+  "name": "크쌤 윈터스쿨",
+  "short_name": "윈터스쿨",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#f4f6fb",
+  "theme_color": "#1f2a44",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
