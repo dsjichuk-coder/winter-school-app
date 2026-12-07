@@ -128,6 +128,31 @@ function NoteBox({ r, onSaved, setErr }) {
   );
 }
 
+// 특강·정규 수업 출석 인정: 그 시간을 1시간 단위 순공으로 기록 (학생은 고칠 수 없음)
+function CreditBox({ r, onSaved, setErr }) {
+  const [from, setFrom] = useState(16), [to, setTo] = useState(18), [busy, setBusy] = useState(false);
+  async function credit(kind, f, t) {
+    setBusy(true);
+    try { await api('/api/admin/day', { action: 'credit', studentId: r.student.id, date: r.date, kind, from: f, to: t }); onSaved(); } catch (e) { setErr(e.message); }
+    setBusy(false);
+  }
+  const hours = Array.from({ length: 13 }, (_, i) => 8 + i);
+  return (
+    <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--line)', borderRadius: 12 }}>
+      <div style={{ fontWeight: 700, marginBottom: 8 }}>특강·수업 출석 인정 <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>그 시간을 순공으로 넣습니다. 학생 타이머 기록은 대신 빠집니다.</span></div>
+      <div className="row wrap" style={{ gap: 8 }}>
+        <button className="small" disabled={busy} onClick={() => credit('특강', 12, 16)}>🎤 특강 12~16시</button>
+        <button className="small" disabled={busy} onClick={() => credit('수업', 16, 19)}>🧑‍🏫 수업 16~19시</button>
+        <button className="small" disabled={busy} onClick={() => credit('수업', 17, 20)}>🧑‍🏫 수업 17~20시</button>
+        <span className="muted" style={{ fontSize: 13 }}>직접:</span>
+        <select style={{ width: 80 }} value={from} onChange={(e) => setFrom(+e.target.value)}>{hours.slice(0, -1).map((h) => <option key={h} value={h}>{h}시</option>)}</select>~
+        <select style={{ width: 80 }} value={to} onChange={(e) => setTo(+e.target.value)}>{hours.slice(1).map((h) => <option key={h} value={h}>{h}시</option>)}</select>
+        <button className="small ghost" disabled={busy} onClick={() => credit('수업', from, to)}>수업으로 인정</button>
+      </div>
+    </div>
+  );
+}
+
 function DayDetail({ r, onClose, onSaved, setErr }) {
   const sessions = r.slots.flatMap((s) => s.sessions.map((x) => ({ ...x, label: `${s.start} ${s.label}` })));
   const [edits, setEdits] = useState({});
@@ -149,6 +174,7 @@ function DayDetail({ r, onClose, onSaved, setErr }) {
           <div><span className="muted">오늘 느낀 점</span> {r.attendance?.reflection ? `“${r.attendance.reflection}”` : '-'}</div>
         </div>
         {r.attendance && <NoteBox r={r} onSaved={onSaved} setErr={setErr} />}
+        <CreditBox r={r} onSaved={onSaved} setErr={setErr} />
         <div className="tscroll" style={{ marginTop: 12 }}><table>
           <thead><tr><th>시간</th><th>과목</th><th>교재·범위</th><th>순공</th><th>완성도</th></tr></thead>
           <tbody>

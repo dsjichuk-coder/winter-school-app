@@ -13,7 +13,7 @@ import ClockTimer from '@/components/ClockTimer';
 import SlotBlocks from '@/components/SlotBlocks';
 import {
   SUBJECTS, UNITS, COMPLETION_STEPS, MONTH_GOALS, MAX_SESSION_MIN, DAILY_GOAL_HOURS,
-  fmtDur, fmtClock, hm, currentSlot, fmtDate, subjectColor, subj, slotEndMs,
+  fmtDur, fmtClock, hm, currentSlot, fmtDate, subjectColor, subj, slotEndMs, EARLY_MIN,
 } from '@/lib/config';
 
 const tint = (hex) => `${hex}14`;
@@ -34,6 +34,13 @@ export default function Today() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const autoRef = useRef(null);
   const firstRef = useRef(false);
+  const outRef = useRef(false);
+  // 마지막 칸(19:50)이 끝나면 하원하기 창을 한 번 자동으로 띄움 (버튼은 그대로)
+  useEffect(() => {
+    if (!d || outRef.current || d.running || rate || pend) return;
+    const hmNow = new Date(tick + skew + 9 * 3600e3).toISOString().slice(11, 16);
+    if (hmNow >= d.slots[d.slots.length - 1].end) { outRef.current = true; setModal((m) => m || 'out'); }
+  }, [tick, d, rate, pend, skew]);
   // 화면에 처음 들어왔을 때 완성도를 안 적은 칸이 있으면 (예: 켜둔 채 점심 → 자동 종료) 바로 물음
   useEffect(() => { if (d && !firstRef.current) { firstRef.current = true; setWantRate(true); } }, [d]);
   // 칸 끝 시각이 되면 자동 종료: 서버가 칸 끝 시각으로 닫고, 완성도를 물음
@@ -109,6 +116,11 @@ export default function Today() {
   const slotLeft = !running && cur ? Math.max(0, Math.ceil(toMin(cur.end) - nowMin)) : 0;
   const planText = (s) => s?.plan?.subject ? `${subj(s.plan.subject)} ${s.plan.material || ''}${s.plan.range_text ? ` · ${s.plan.range_text}` : ''}` : '계획 아직 없음';
   const tSubj = target?.plan?.subject;
+  // 칸 시작 5분 전부터 미리 켜기 가능 (시간은 칸 시작부터 쌓임)
+  const earlySlot = !running && !curSlot && nextSlot && toMin(nextSlot.start) - nowMin <= EARLY_MIN ? nextSlot : null;
+  const startSlot = curSlot || earlySlot;
+  const credited = (sl) => sl?.plan?.range_text === '크쌤 출석 인정' && sl.summary.total >= 3600;
+  const waiting = running && new Date(running.started_at).getTime() > now;
 
   async function start() {
     setBusy(true); setAutoEnded(false);
@@ -224,8 +236,10 @@ export default function Today() {
             {pend ? <button className="main-btn dark" disabled>저장 대기 중…</button>
               : running
               ? <button className="main-btn dark" disabled={busy} onClick={stop}>■ 공부 끝 · 완성도 입력</button>
-              : curSlot
-                ? <button className="main-btn primary" style={{ background: tSubj ? tColor : 'var(--blue)' }} disabled={busy} onClick={start}>▶ {tSubj ? subj(tSubj) : curSlot.label} {curSlot.summary.count ? '이어서' : '시작'}</button>
+              : startSlot && credited(startSlot)
+                ? <button className="main-btn" disabled>이 칸은 {startSlot.plan.subject} 출석으로 인정됐어요</button>
+              : startSlot
+                ? <button className="main-btn primary" style={{ background: startSlot.plan?.subject ? subjectColor(startSlot.plan.subject) : 'var(--blue)' }} disabled={busy} onClick={start}>▶ {startSlot.plan?.subject ? subj(startSlot.plan.subject) : startSlot.label} {earlySlot ? `미리 켜기 · ${earlySlot.start}부터` : startSlot.summary.count ? '이어서' : '시작'}</button>
                 : <button className="main-btn" disabled>{nextSlot ? `${nextSlot.start}에 시작할 수 있어요` : '오늘 칸이 모두 끝났어요'}</button>}
           </div>
           {running && !pend && (confirmCancel
@@ -235,7 +249,7 @@ export default function Today() {
               </div>
             : <button className="link-btn" onClick={() => setConfirmCancel(true)}>잘못 눌렀어요 · 시작 취소</button>)}
           {pend && <div className="note-box" style={{ textAlign: 'left' }}>{hm(new Date(pend.at).toISOString())}에 끝낸 것으로 저장돼요. 인터넷이 연결되면 자동으로 저장되니 그대로 두세요.</div>}
-          {running && !pend && <div className="muted" style={{ marginTop: 10, fontSize: 14 }}>{hm(running.started_at)}에 시작 · {hm(new Date(capMs).toISOString())}에 자동으로 끝나요</div>}
+          {running && !pend && <div className="muted" style={{ marginTop: 10, fontSize: 14 }}>{waiting ? `${hm(running.started_at)}부터 시간이 쌓여요` : `${hm(running.started_at)}에 시작`} · {hm(new Date(capMs).toISOString())}에 자동으로 끝나요</div>}
           {!running && cur && slotLeft > 0 && <div className="muted" style={{ marginTop: 10, fontSize: 14 }}>이 칸 끝까지 {slotLeft}분</div>}
           {nextSlot && (
             <div className="next-line" style={{ '--nc': subjectColor(nextSlot.plan?.subject) }}>
