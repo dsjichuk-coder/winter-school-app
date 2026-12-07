@@ -1,11 +1,13 @@
 import { route, ok, fail, currentStudent } from '@/lib/api';
 import { list, DEMO } from '@/lib/store';
-import { dayDetail, monthTotals, publicStudent, curriculumProgress, getPeriod, latestNote } from '@/lib/logic';
+import { nowMs } from '@/lib/config';
+import { closeExpired, dayDetail, monthTotals, publicStudent, curriculumProgress, getPeriod, latestNote } from '@/lib/logic';
 
 export const dynamic = 'force-dynamic';
 export const GET = route(async () => {
   const s = await currentStudent();
   if (!s) return fail('로그인이 필요합니다', 401);
+  await closeExpired(s.id);
   const [day, month, questions, progress, period, note] = await Promise.all([
     dayDetail(s),
     monthTotals(s.id),
@@ -14,5 +16,5 @@ export const GET = route(async () => {
     getPeriod(),
     latestNote(s.id),
   ]);
-  return ok({ demo: DEMO, student: publicStudent(s), ...day, month, questions, curriculum: progress.items, curriculumPct: progress.totalPct, period, note, serverNow: new Date().toISOString() });
+  return ok({ demo: DEMO, student: publicStudent(s), ...day, month, questions, curriculum: progress.items, curriculumPct: progress.totalPct, period, note, serverNow: new Date(nowMs()).toISOString() });
 });

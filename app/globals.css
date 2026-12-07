@@ -170,3 +170,6 @@ th { background: #f7f8fa; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .bar .fill { transition: none; } }
 .next-line { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: #f6f7f9; border-left: 4px solid var(--nc, #c9cfd8); text-align: left; font-size: 15px; }
 .note-box { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff7e8; color: #8a5a00; font-size: 14px; line-height: 1.5; }
+.link-btn { display: block; width: 100%; margin-top: 10px; background: none; color: var(--sub, #6b7684); font-size: 14px; font-weight: 500; text-decoration: underline; padding: 6px; box-shadow: none; }
+.main-btn:disabled { background: #eef0f3; color: #8b95a1; }
+.comp.small button { padding: 10px 0; font-size: 15px; }

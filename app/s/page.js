@@ -9,7 +9,7 @@ import QuestionModal from '@/components/QuestionModal';
 import CheckoutModal from '@/components/CheckoutModal';
 import PaceBar from '@/components/PaceBar';
 import SlotBlocks from '@/components/SlotBlocks';
-import { subj, SUBJECTS, MONTH_GOALS, DAILY_GOAL_HOURS, MAX_SESSION_MIN, fmtDur, fmtDate, hm, subjectColor } from '@/lib/config';
+import { subj, SUBJECTS, MONTH_GOALS, DAILY_GOAL_HOURS, MAX_SESSION_MIN, fmtDur, fmtDate, hm, subjectColor, slotEndMs } from '@/lib/config';
 
 // 보딩: 월간 캘린더 / 오늘 중 고르기
 export default function Hub() {
@@ -21,7 +21,8 @@ export default function Hub() {
 
   const now = tick + skew;
   const running = d.running;
-  const delta = running ? Math.max(0, Math.min((now - new Date(running.started_at)) / 1000, MAX_SESSION_MIN * 60) - Math.min((new Date(d.serverNow) - new Date(running.started_at)) / 1000, MAX_SESSION_MIN * 60)) : 0;
+  const capS = running ? (Math.min(slotEndMs(running.date, running.slot), new Date(running.started_at).getTime() + MAX_SESSION_MIN * 60e3) - new Date(running.started_at).getTime()) / 1000 : 0;
+  const delta = running ? Math.max(0, Math.min((now - new Date(running.started_at)) / 1000, capS) - Math.min((new Date(d.serverNow) - new Date(running.started_at)) / 1000, capS)) : 0;
   const todayTotal = d.today.total + delta;
   const monthTotal = d.month.total + delta;
   const goal = (d.student.daily_goal_hours || DAILY_GOAL_HOURS) * 3600;

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import { useMe, useTick, useOnline } from '@/lib/useMe';
@@ -13,7 +13,7 @@ import ClockTimer from '@/components/ClockTimer';
 import SlotBlocks from '@/components/SlotBlocks';
 import {
   SUBJECTS, UNITS, COMPLETION_STEPS, MONTH_GOALS, MAX_SESSION_MIN, DAILY_GOAL_HOURS,
-  fmtDur, fmtClock, hm, currentSlot, fmtDate, subjectColor, subj,
+  fmtDur, fmtClock, hm, currentSlot, fmtDate, subjectColor, subj, slotEndMs,
 } from '@/lib/config';
 
 const tint = (hex) => `${hex}14`;
@@ -30,6 +30,19 @@ export default function Today() {
   const [pend, setPend] = useState(null); // 인터넷이 끊긴 채 누른 '공부 끝' (저장 대기)
   useEffect(() => { setPend(getPendingStop()); }, []);
   const [wantRate, setWantRate] = useState(false); // 저장 대기였던 칸이 저장되면 완성도 묻기
+  const [autoEnded, setAutoEnded] = useState(false); // 칸 시간이 끝나 자동으로 멈춤
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const autoRef = useRef(null);
+  const firstRef = useRef(false);
+  // 화면에 처음 들어왔을 때 완성도를 안 적은 칸이 있으면 (예: 켜둔 채 점심 → 자동 종료) 바로 물음
+  useEffect(() => { if (d && !firstRef.current) { firstRef.current = true; setWantRate(true); } }, [d]);
+  // 칸 끝 시각이 되면 자동 종료: 서버가 칸 끝 시각으로 닫고, 완성도를 물음
+  useEffect(() => {
+    const r = d?.running;
+    if (!r || pend || autoRef.current === r.id) return;
+    const capMs = Math.min(slotEndMs(r.date, r.slot), new Date(r.started_at).getTime() + MAX_SESSION_MIN * 60e3);
+    if (tick + skew >= capMs) { autoRef.current = r.id; setAutoEnded(true); setWantRate(true); load(); }
+  }, [tick, d, pend, skew, load]);
   useEffect(() => {
     if (!wantRate || !d || d.running) return;
     const u = d.slots.flatMap((s) => s.sessions).filter((s) => s.ended_at && s.completion == null);
@@ -65,7 +78,8 @@ export default function Today() {
 
   const now = tick + skew;
   const running = d.running;
-  const cap = MAX_SESSION_MIN * 60;
+  const capMs = running ? Math.min(slotEndMs(running.date, running.slot), new Date(running.started_at).getTime() + MAX_SESSION_MIN * 60e3) : 0;
+  const cap = running ? (capMs - new Date(running.started_at).getTime()) / 1000 : MAX_SESSION_MIN * 60;
   const runEnd = pend && running ? Math.min(pend.at, now) : now;
   const runSec = running ? Math.max(0, Math.min((runEnd - new Date(running.started_at).getTime()) / 1000, cap)) : 0;
   const delta = running ? Math.max(0, runSec - Math.min((new Date(d.serverNow) - new Date(running.started_at)) / 1000, cap)) : 0;
@@ -78,7 +92,7 @@ export default function Today() {
   const runningSlot = running ? d.slots.find((s) => s.no === running.slot) : null;
   const nowHM = new Date(now + 9 * 3600e3).toISOString().slice(11, 16);
   const curSlot = cur ? d.slots.find((s) => s.no === cur.no) : null;
-  const target = runningSlot || curSlot || d.slots.find((s) => s.start > nowHM) || d.slots[d.slots.length - 1];
+  const target = runningSlot || curSlot || d.slots.find((s) => s.start > nowHM) || null; // 화면 위에 보여줄 칸
   const tColor = subjectColor(target?.plan?.subject);
   const needGoal = !d.attendance?.day_goal;
   const bySubject = subjectTotals(d.slots, running, delta);
@@ -96,10 +110,18 @@ export default function Today() {
   const planText = (s) => s?.plan?.subject ? `${subj(s.plan.subject)} ${s.plan.material || ''}${s.plan.range_text ? ` · ${s.plan.range_text}` : ''}` : '계획 아직 없음';
   const tSubj = target?.plan?.subject;
 
-  async function start(slot) {
-    setBusy(true);
-    try { await api('/api/timer/start', { slot }); await load(); } catch (e) { setErr(e.message); }
+  async function start() {
+    setBusy(true); setAutoEnded(false);
+    try { await api('/api/timer/start', {}); await load(); } catch (e) { setErr(e.message); }
     setBusy(false);
+  }
+  async function cancelRun() {
+    setBusy(true); setConfirmCancel(false);
+    try { await api('/api/timer/cancel', {}); await load(); } catch (e) { setErr(e.message); }
+    setBusy(false);
+  }
+  async function resume(id) {
+    try { await api('/api/timer/resume', { sessionId: id }); setRate(null); await load(); } catch (e) { setErr(e.message); setRate(null); }
   }
   async function stop() {
     setBusy(true);
@@ -113,7 +135,7 @@ export default function Today() {
   }
   async function rateIt(sessionId, completion) {
     await api('/api/timer/stop', { sessionId, completion }).catch((e) => setErr(e.message));
-    setRate(null);
+    setRate(null); setAutoEnded(false);
     load();
   }
 
@@ -190,26 +212,30 @@ export default function Today() {
 
         <div className="timer-col">
         <div className="card timer-card" style={{ '--c': tColor }}>
-          <div className="muted" style={{ fontSize: 15 }}>{(runningSlot || target) ? `${(runningSlot || target).start}–${(runningSlot || target).end} ${(runningSlot || target).label}` : ''}{running?.is_self ? ' · 자율' : ''}</div>
-          <div style={{ fontSize: 26, fontWeight: 800, margin: '6px 0 14px', color: (runningSlot || target)?.plan?.subject ? tColor : 'var(--muted)' }}>
-            {(runningSlot || target)?.plan?.subject ? `${subj((runningSlot || target).plan.subject)} ${(runningSlot || target).plan.material || ''}` : '왼쪽에서 이 칸 계획을 먼저 적어요'}
+          <div className="muted" style={{ fontSize: 15 }}>{target ? `${resting ? '다음 칸 · ' : ''}${target.start}–${target.end} ${target.label}` : '오늘 칸이 모두 끝났어요'}{running?.is_self ? ' · 자율' : ''}</div>
+          <div style={{ fontSize: 26, fontWeight: 800, margin: '6px 0 14px', color: target?.plan?.subject ? tColor : 'var(--muted)' }}>
+            {target?.plan?.subject ? `${subj(target.plan.subject)} ${target.plan.material || ''}` : target ? '과목은 왼쪽 칸을 눌러 언제든 적어요' : '수고했어요. 하원하기를 눌러 마무리해요'}
           </div>
           {resting
             ? <ClockTimer rest sec={restSec} full={restFull} caption={`${isLunch ? '점심' : '쉬는'} 시간 남음`} />
             : <ClockTimer sec={runSec} color={tColor} running={!!running} />}
-          {running && !pend && runSec >= 50 * 60 && runSec < cap && <div className="badge warn" style={{ marginTop: 10, whiteSpace: 'normal' }}>50분 지났어요. 끝을 누르고 10분 쉬어요.</div>}
-          {running && !pend && runSec >= cap && <div className="badge warn" style={{ marginTop: 10, whiteSpace: 'normal' }}>{MAX_SESSION_MIN}분까지만 인정돼요. 끄고 완성도를 입력하세요.</div>}
+          {running && !pend && cap - runSec <= 300 && <div className="badge warn" style={{ marginTop: 10, whiteSpace: 'normal' }}>{hm(new Date(capMs).toISOString())}에 이 칸이 자동으로 끝나요. 그다음 10분 쉬어요.</div>}
           <div style={{ marginTop: 18 }}>
             {pend ? <button className="main-btn dark" disabled>저장 대기 중…</button>
               : running
               ? <button className="main-btn dark" disabled={busy} onClick={stop}>■ 공부 끝 · 완성도 입력</button>
-              : !target ? null
-              : tSubj
-                ? <button className="main-btn primary" style={{ background: tColor }} disabled={busy} onClick={() => start(target.no)}>▶ {subj(tSubj)} {target.summary.count ? '이어서' : '시작'}</button>
-                : <button className="main-btn primary" style={{ background: 'var(--blue)' }} disabled={busy} onClick={() => setEdit(target)}>✎ 과목 고르고 시작</button>}
+              : curSlot
+                ? <button className="main-btn primary" style={{ background: tSubj ? tColor : 'var(--blue)' }} disabled={busy} onClick={start}>▶ {tSubj ? subj(tSubj) : curSlot.label} {curSlot.summary.count ? '이어서' : '시작'}</button>
+                : <button className="main-btn" disabled>{nextSlot ? `${nextSlot.start}에 시작할 수 있어요` : '오늘 칸이 모두 끝났어요'}</button>}
           </div>
+          {running && !pend && (confirmCancel
+            ? <div className="row" style={{ marginTop: 10 }}>
+                <button className="ghost grow" onClick={() => setConfirmCancel(false)}>아니요, 계속 공부</button>
+                <button className="grow" style={{ background: '#d9475f', color: '#fff' }} disabled={busy} onClick={cancelRun}>네, 이번 시작 지우기</button>
+              </div>
+            : <button className="link-btn" onClick={() => setConfirmCancel(true)}>잘못 눌렀어요 · 시작 취소</button>)}
           {pend && <div className="note-box" style={{ textAlign: 'left' }}>{hm(new Date(pend.at).toISOString())}에 끝낸 것으로 저장돼요. 인터넷이 연결되면 자동으로 저장되니 그대로 두세요.</div>}
-          {running && !pend && <div className="muted" style={{ marginTop: 10, fontSize: 14 }}>{hm(running.started_at)}에 시작 · 다른 칸으로 넘어가려면 먼저 끝을 눌러요</div>}
+          {running && !pend && <div className="muted" style={{ marginTop: 10, fontSize: 14 }}>{hm(running.started_at)}에 시작 · {hm(new Date(capMs).toISOString())}에 자동으로 끝나요</div>}
           {!running && cur && slotLeft > 0 && <div className="muted" style={{ marginTop: 10, fontSize: 14 }}>이 칸 끝까지 {slotLeft}분</div>}
           {nextSlot && (
             <div className="next-line" style={{ '--nc': subjectColor(nextSlot.plan?.subject) }}>
@@ -229,14 +255,18 @@ export default function Today() {
       </div>
 
       {(needGoal || modal === 'goal') && <GoalModal initial={d.attendance?.day_goal || ''} name={d.student.display_name || d.student.name} character={d.student.character} canClose={!needGoal} onClose={() => setModal(null)} onSaved={() => { setModal(null); load(); }} />}
-      {edit && <SlotEditor slot={edit} curriculum={d.curriculum} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} onStart={running ? null : async () => { setEdit(null); await start(edit.no); }} />}
+      {edit && <SlotEditor slot={edit} curriculum={d.curriculum} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} onStart={!running && curSlot && edit.no === curSlot.no ? async () => { setEdit(null); await start(); } : null} />}
       {rate && (
         <div className="overlay">
           <div className="modal" style={{ textAlign: 'center' }}>
+            {(autoEnded || (rate.ended_at && new Date(rate.ended_at).getTime() === slotEndMs(rate.date, rate.slot))) && <div className="note-box" style={{ marginTop: 0, marginBottom: 12 }}>{hm(rate.ended_at)} 칸 시간이 끝나서 타이머가 자동으로 멈췄어요.</div>}
             <h2>이번 칸, 계획의 몇 %를 했나요?</h2>
             <div className="muted" style={{ margin: '8px 0 18px' }}>{d.slots.find((s) => s.no === rate.slot)?.label} · 순공 {fmtDur(rate.seconds)}</div>
             <div className="comp">{COMPLETION_STEPS.map((c) => <button key={c} onClick={() => rateIt(rate.id, c)}>{c}%</button>)}</div>
             <div className="muted" style={{ marginTop: 14, fontSize: 13 }}>적은 분량에 이 비율만큼 두 달 계획 진척이 올라가요.</div>
+            {!autoEnded && rate.ended_at && curSlot?.no === rate.slot && now - new Date(rate.ended_at).getTime() < 3 * 60e3 && (
+              <button className="link-btn" onClick={() => resume(rate.id)}>잘못 눌렀어요 · 계속 공부하기</button>
+            )}
           </div>
         </div>
       )}
@@ -290,6 +320,20 @@ function SlotEditor({ slot, curriculum, onClose, onSaved, onStart }) {
     <div className="overlay" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
         <div className="row between"><h2>{slot.start}–{slot.end} {slot.label}</h2><button className="small ghost" onClick={onClose}>닫기</button></div>
+        {(() => {
+          const done = (slot.sessions || []).filter((x) => x.ended_at);
+          const last = done[done.length - 1];
+          if (!last) return null;
+          return (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontWeight: 700, marginBottom: 8 }}>완성도 {last.completion == null ? '입력' : '고치기'} <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>잘못 눌렀으면 다시 고르세요</span></div>
+              <div className="comp small">{COMPLETION_STEPS.map((c) => (
+                <button key={c} style={last.completion === c ? { background: 'var(--blue)', color: '#fff' } : undefined}
+                  onClick={async () => { await api('/api/timer/stop', { sessionId: last.id, completion: c }).catch((e) => setErr(e.message)); onSaved(); }}>{c}%</button>
+              ))}</div>
+            </div>
+          );
+        })()}
         {slot.summary?.count > 0 && <div className="note-box">이미 공부한 {fmtDur(slot.summary.total)}은 그대로 두고 과목·교재·범위만 바뀌어요. 과목을 잘못 골랐다면 여기서 고치면 기록도 고쳐집니다. 시간은 크쌤만 고칠 수 있어요.</div>}
         <div style={{ fontWeight: 700, margin: '18px 0 8px' }}>과목</div>
         <div className="row wrap" style={{ gap: 8 }}>
