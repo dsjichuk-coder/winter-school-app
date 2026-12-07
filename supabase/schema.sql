@@ -84,3 +84,13 @@ alter table plans enable row level security;
 alter table sessions enable row level security;
 alter table notices enable row level security;
 alter table questions enable row level security;
+
+-- 질문 사진 (12/7 추가). 목록 조회를 가볍게 하려고 질문과 분리
+alter table questions add column if not exists has_image boolean default false;
+create table if not exists question_images (
+  id uuid primary key default gen_random_uuid(),
+  question_id uuid not null references questions(id) on delete cascade,
+  data text not null,
+  created_at timestamptz default now()
+);
+alter table question_images enable row level security;

@@ -236,10 +236,11 @@ function QTab({ reload }) {
         <div key={q.id} className="card" style={{ marginBottom: 10 }}>
           <div className="muted" style={{ fontSize: 13 }}>{q.student_name} · {q.subject} · {fmtDate(q.created_at.slice(0, 10))} {hm(q.created_at)}</div>
           <div style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{q.question}</div>
+          {q.has_image && <a href={`/api/qimg/${q.id}`} target="_blank" rel="noreferrer"><img src={`/api/qimg/${q.id}`} alt="질문 사진" style={{ maxWidth: '100%', maxHeight: 360, borderRadius: 10, margin: '4px 0 8px' }} /></a>}
           {q.answer ? <div style={{ color: 'var(--blue)', whiteSpace: 'pre-wrap' }}>{q.answered_by === 'ai' ? 'AI' : '크쌤'}: {q.answer}</div> : (
             <div className="row">
               <input placeholder="답변 입력" value={ans[q.id] || ''} onChange={(e) => setAns({ ...ans, [q.id]: e.target.value })} />
-              <button className="primary small" onClick={async () => { await api('/api/admin/questions', { id: q.id, answer: ans[q.id] }); load(); reload(); }}>답변</button>
+              <button className="primary small" style={{ whiteSpace: 'nowrap' }} onClick={async () => { await api('/api/admin/questions', { id: q.id, answer: ans[q.id] }); load(); reload(); }}>답변</button>
             </div>
           )}
         </div>
