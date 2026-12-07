@@ -1,6 +1,6 @@
 import { route, ok, fail, requireAdmin } from '@/lib/api';
 import { list, DEMO } from '@/lib/store';
-import { dayDetail, monthTotals, loadMonth, sessionSeconds, publicStudent } from '@/lib/logic';
+import { dayDetail, monthTotals, loadMonth, sessionSeconds, publicStudent, getPeriod } from '@/lib/logic';
 import { todayStr, monthStr } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
@@ -25,5 +25,6 @@ export const GET = route(async (req) => {
     demo: DEMO, date, month: monthStr(), classAvg, rows,
     notices: notices.map((n) => ({ ...n, student: publicStudent(students.find((s) => s.id === n.student_id)) })).filter((n) => n.student),
     pendingQ,
+    period: await getPeriod(),
   });
 });

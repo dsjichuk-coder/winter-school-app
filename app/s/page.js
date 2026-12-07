@@ -7,6 +7,8 @@ import Bar from '@/components/Bar';
 import Character from '@/components/Character';
 import QuestionModal from '@/components/QuestionModal';
 import CheckoutModal from '@/components/CheckoutModal';
+import PaceBar from '@/components/PaceBar';
+import SlotBlocks from '@/components/SlotBlocks';
 import { subj, SUBJECTS, MONTH_GOALS, DAILY_GOAL_HOURS, MAX_SESSION_MIN, fmtDur, fmtDate, hm, subjectColor } from '@/lib/config';
 
 // 보딩: 월간 캘린더 / 오늘 중 고르기
@@ -28,7 +30,7 @@ export default function Hub() {
   const hour = new Date(now + 9 * 3600e3).getUTCHours();
   const hello = hour < 12 ? '좋은 아침이에요' : hour < 18 ? '오후도 힘내요' : '오늘도 수고했어요';
   const runSlot = running ? d.slots.find((s) => s.no === running.slot) : null;
-  const top = [...(d.curriculum || [])].sort((a, b) => b.pct - a.pct).slice(0, 3);
+  const top = [...(d.curriculum || [])].sort((a, b) => (a.pct - (d.period?.expectedPct || 0)) - (b.pct - (d.period?.expectedPct || 0))).slice(0, 2); // 가장 뒤처진 것부터
 
   return (
     <div className="s-wrap">
@@ -47,6 +49,13 @@ export default function Hub() {
         </div>
         <button className="small ghost" style={{ background: '#fff' }} onClick={() => router.push('/s/setup?step=1')}>목표 고치기</button>
       </div>
+      {d.note && (
+        <div className="card row" style={{ marginTop: 14, gap: 14, padding: '16px 22px', borderLeft: '5px solid var(--navy)' }}>
+          <b style={{ whiteSpace: 'nowrap' }}>💬 크쌤 한마디</b>
+          <span className="grow" style={{ fontSize: 16 }}>{d.note.text}</span>
+          <span className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{d.note.date === d.date ? '오늘' : fmtDate(d.note.date)}</span>
+        </div>
+      )}
 
       <div className="hub-cards">
         <button className="hub-card" onClick={() => router.push('/s/month')}>
@@ -60,15 +69,11 @@ export default function Hub() {
               marks={MONTH_GOALS.map((h) => ({ at: h * 3600, label: `${h}시간` }))} />
           </div>
           <div>
-            <div className="row between" style={{ fontSize: 14, marginBottom: 8 }}><span className="muted">두 달 계획 진척</span><b>{d.curriculumPct != null ? `${d.curriculumPct}%` : '계획을 적어 주세요'}</b></div>
-            {top.map((it) => (
-              <div key={it.id} className="row" style={{ gap: 10, fontSize: 14, marginBottom: 6 }}>
-                <span className="dot" style={{ background: subjectColor(it.subject) }} />
-                <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.title}</span>
-                <div className="pbar" style={{ width: 120 }}><span style={{ width: `${it.pct}%`, background: subjectColor(it.subject) }} /></div>
-                <b className="num" style={{ width: 42, textAlign: 'right' }}>{it.pct}%</b>
-              </div>
-            ))}
+            <div className="row between" style={{ fontSize: 14, marginBottom: 2 }}>
+              <span className="muted">두 달 계획 진척</span>
+              <b>{d.curriculumPct != null ? `${d.curriculumPct}%` : '계획을 적어 주세요'}{d.curriculumPct != null && d.period?.started ? <span className="muted" style={{ fontWeight: 400 }}> · 계획대로면 {d.period.expectedPct}%</span> : null}</b>
+            </div>
+            {top.map((it) => <PaceBar key={it.id} item={it} period={d.period} compact />)}
           </div>
           <span className="go" style={{ background: 'var(--navy)' }}>월간 캘린더 열기</span>
         </button>
@@ -79,6 +84,7 @@ export default function Hub() {
             <div className="muted">오늘 순공</div>
             <div className="big">{fmtDur(todayTotal)}</div>
           </div>
+          <SlotBlocks slots={d.slots} running={running} size={36} />
           <div style={{ paddingBottom: 18 }}>
             <Bar label="하루 목표" value={todayTotal} max={Math.max(goal * 1.4, todayTotal)} right={null}
               marks={[{ at: goal, label: `${goal / 3600}시간` }]} />

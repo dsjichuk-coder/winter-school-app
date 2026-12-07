@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import Bar from '@/components/Bar';
+import PaceBar from '@/components/PaceBar';
 import { ACADEMY_NAME, MONTH_GOALS, fmtDur, fmtDate, hm } from '@/lib/config';
 
 export default function ParentReport() {
@@ -36,6 +37,12 @@ export default function ParentReport() {
         <div className="card"><div className="muted">16시 이후 자율</div><div className="v" style={{ color: 'var(--self)' }}>{fmtDur(r.today.self)}</div></div>
         <div className="card"><div className="muted">함께한 학생 평균</div><div className="v">{r.classAvg != null ? fmtDur(r.classAvg) : '-'}</div></div>
       </div>
+      {r.attendance?.coach_note && (
+        <div className="card" style={{ borderLeft: '5px solid var(--navy)' }}>
+          <span className="muted">💬 크쌤 한마디</span>
+          <div style={{ fontWeight: 600, marginTop: 4, fontSize: 17 }}>{r.attendance.coach_note}</div>
+        </div>
+      )}
       {(r.attendance?.day_goal || r.attendance?.reflection) && (
         <div className="card">
           {r.attendance?.day_goal && <div><span className="muted">오늘의 목표</span><div style={{ fontWeight: 600, marginTop: 4 }}>“{r.attendance.day_goal}”</div></div>}
@@ -62,6 +69,13 @@ export default function ParentReport() {
         <Bar label={`이번 달 누적 (${r.month.days}일 출석)`} value={r.month.total} self={r.month.self} max={Math.max(110 * 3600, r.month.total)}
           right={<b>{fmtDur(r.month.total)}</b>} marks={MONTH_GOALS.map((h) => ({ at: h * 3600, label: `${h}시간` }))} />
       </div>
+      {r.curriculum?.length > 0 && (
+        <div className="card">
+          <div className="row between"><h3>두 달 계획 진척</h3><b>{r.curriculumPct}%</b></div>
+          <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{r.period?.started ? `오늘까지 계획대로면 ${r.period.expectedPct}% (검은 선)` : '윈터스쿨 시작 전'}</div>
+          {r.curriculum.map((it) => <PaceBar key={it.id} item={it} period={r.period} />)}
+        </div>
+      )}
       <div className="muted" style={{ fontSize: 12, textAlign: 'center' }}>순공은 타이머로 실제 집중한 시간입니다. 반 평균은 익명으로 계산됩니다.</div>
     </div>
   );

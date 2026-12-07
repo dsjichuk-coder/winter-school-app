@@ -45,7 +45,7 @@ export default function Admin() {
         {tab === 'kakao' && <KakaoTab ov={ov} reload={load} setErr={setErr} />}
         {tab === 'month' && <MonthTab />}
         {tab === 'q' && <QTab reload={load} />}
-        {tab === 'students' && <StudentsTab reload={load} />}
+        {tab === 'students' && <StudentsTab reload={load} period={ov?.period} />}
       </div>
     </div>
   );
@@ -116,6 +116,18 @@ function NowTab({ ov, reload, setErr }) {
   );
 }
 
+function NoteBox({ r, onSaved, setErr }) {
+  const [t, setT] = useState(r.attendance.coach_note || '');
+  const [msg, setMsg] = useState('');
+  return (
+    <div className="row" style={{ marginTop: 10, gap: 8 }}>
+      <input className="grow" maxLength={120} placeholder="크쌤 한 줄 (학생 화면·학부모 리포트에 보여요)" value={t} onChange={(e) => { setT(e.target.value); setMsg(''); }} />
+      <button className="small primary" onClick={async () => { try { await api('/api/admin/day', { action: 'note', studentId: r.student.id, date: r.date, note: t }); setMsg('저장됨'); } catch (e) { setErr(e.message); } }}>저장</button>
+      {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
+    </div>
+  );
+}
+
 function DayDetail({ r, onClose, onSaved, setErr }) {
   const sessions = r.slots.flatMap((s) => s.sessions.map((x) => ({ ...x, label: `${s.start} ${s.label}` })));
   const [edits, setEdits] = useState({});
@@ -136,6 +148,7 @@ function DayDetail({ r, onClose, onSaved, setErr }) {
           <div><span className="muted">오늘의 목표</span> {r.attendance?.day_goal ? `“${r.attendance.day_goal}”` : '-'}</div>
           <div><span className="muted">오늘 느낀 점</span> {r.attendance?.reflection ? `“${r.attendance.reflection}”` : '-'}</div>
         </div>
+        {r.attendance && <NoteBox r={r} onSaved={onSaved} setErr={setErr} />}
         <div className="tscroll" style={{ marginTop: 12 }}><table>
           <thead><tr><th>시간</th><th>과목</th><th>교재·범위</th><th>순공</th><th>완성도</th></tr></thead>
           <tbody>
@@ -284,7 +297,9 @@ function QTab({ reload }) {
 }
 
 const EMPTY = { name: '', grade: '', school: '', seat: '', pin: '', parent_name: '', parent_phone: '', daily_goal_hours: 7, memo: '', active: true };
-function StudentsTab({ reload }) {
+function StudentsTab({ reload, period }) {
+  const [pd, setPd] = useState(null);
+  const [pmsg, setPmsg] = useState('');
   const [list, setList] = useState([]);
   const [edit, setEdit] = useState(null);
   const [err, setErr] = useState('');
@@ -298,6 +313,14 @@ function StudentsTab({ reload }) {
   );
   return (
     <div>
+      <div className="card row wrap" style={{ marginBottom: 14, gap: 10 }}>
+        <b>윈터스쿨 기간</b>
+        <input type="date" style={{ width: 170 }} value={(pd || period || {}).start || ''} onChange={(e) => setPd({ ...(pd || period), start: e.target.value })} />
+        <span>~</span>
+        <input type="date" style={{ width: 170 }} value={(pd || period || {}).end || ''} onChange={(e) => setPd({ ...(pd || period), end: e.target.value })} />
+        <button className="small" disabled={!pd} onClick={async () => { try { await api('/api/admin/day', { action: 'period', start: pd.start, end: pd.end }); setPmsg('저장됨'); reload(); } catch (e) { setPmsg(e.message); } }}>저장</button>
+        <span className="muted" style={{ fontSize: 13 }}>{pmsg || '학생 두 달 계획의 페이스(오늘까지 계획대로면 몇 %) 계산에 씁니다.'}</span>
+      </div>
       <button className="primary" onClick={() => { setErr(''); setEdit({ ...EMPTY }); }} style={{ marginBottom: 12 }}>학생 추가</button>
       <div className="tscroll"><table>
         <thead><tr><th>자리</th><th>이름</th><th>학년·학교</th><th>학부모</th><th>상태</th><th>리포트 링크</th><th></th></tr></thead>

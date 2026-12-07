@@ -12,7 +12,9 @@ export default function Kiosk() {
   const [now, setNow] = useState(null);
 
   useEffect(() => {
-    api('/api/me').then(() => router.replace('/s')).catch(() => {});
+    // 첫 화면에 오면 항상 로그아웃 상태로 (다시 들어가려면 PIN)
+    api('/api/lock', {}).catch(() => {});
+    try { sessionStorage.removeItem('ws_in'); } catch {}
     const load = () => api('/api/students').then(setData).catch((e) => setErr(e.message));
     load();
     const t = setInterval(load, 30000);
@@ -28,6 +30,7 @@ export default function Kiosk() {
     if (p.length === 4) {
       try {
         await api('/api/login', { studentId: pick.id, pin: p });
+        try { sessionStorage.setItem('ws_in', '1'); } catch {}
         router.push('/s');
       } catch (e) {
         setErr(e.message);

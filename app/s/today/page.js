@@ -8,6 +8,7 @@ import Character from '@/components/Character';
 import QuestionModal from '@/components/QuestionModal';
 import CheckoutModal from '@/components/CheckoutModal';
 import ClockTimer from '@/components/ClockTimer';
+import SlotBlocks from '@/components/SlotBlocks';
 import {
   SUBJECTS, UNITS, COMPLETION_STEPS, MONTH_GOALS, MAX_SESSION_MIN, DAILY_GOAL_HOURS,
   fmtDur, fmtClock, hm, currentSlot, fmtDate, subjectColor, subj,
@@ -92,6 +93,7 @@ export default function Today() {
           <Bar label="오늘 순공" value={todayTotal} self={todaySelf} max={Math.max(goal * 1.4, todayTotal)}
             right={<b>{fmtDur(todayTotal)}{todaySelf > 0 ? ` · 자율 ${fmtDur(todaySelf)}` : ''}</b>}
             marks={[{ at: goal, label: `목표 ${goal / 3600}시간` }]} />
+          <div style={{ marginTop: 30 }}><SlotBlocks slots={d.slots} running={running} size={30} /></div>
         </div>
         <div className="card" style={{ paddingBottom: 34 }}>
           <Bar label="이번 달 순공" value={monthTotal} max={Math.max(MONTH_GOALS[1] * 3600 * 1.08, monthTotal)}

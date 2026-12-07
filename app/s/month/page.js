@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import Bar from '@/components/Bar';
 import Character from '@/components/Character';
+import PaceBar from '@/components/PaceBar';
 import { subj, SUBJECTS, UNITS, MONTH_GOALS, fmtDur, todayStr, subjectColor, fmtDate } from '@/lib/config';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -19,6 +20,9 @@ export default function Month() {
   const [form, setForm] = useState(null);
   const [err, setErr] = useState('');
   const load = useCallback(async () => {
+    let inTab = true;
+    try { inTab = sessionStorage.getItem('ws_in') === '1'; } catch {}
+    if (!inTab) { await api('/api/lock', {}).catch(() => {}); router.replace('/'); return; }
     try { setD(await api(`/api/month?ym=${ym}`)); } catch (e) { if (e.status === 401) router.replace('/'); else setErr(e.message); }
   }, [ym, router]);
   useEffect(() => { load(); }, [load]);
@@ -30,6 +34,7 @@ export default function Month() {
   const byDate = Object.fromEntries(d.days.map((x) => [x.date, x]));
   const cells = [...Array(first).fill(null), ...Array.from({ length: last }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`)];
   const selDay = byDate[sel];
+  const goalSec = (d.student.daily_goal_hours || 5) * 3600;
   const subjects = SUBJECTS.filter((s) => d.items.some((x) => x.subject === s));
 
   async function saveItem(f) {
@@ -51,7 +56,10 @@ export default function Month() {
         <div className="card">
           <div className="row between" style={{ marginBottom: 6 }}>
             <h3 style={{ fontSize: 20 }}>두 달 계획</h3>
-            <b style={{ fontSize: 20 }}>{d.totalPct != null ? `전체 ${d.totalPct}%` : ''}</b>
+            <div style={{ textAlign: 'right' }}>
+              <b style={{ fontSize: 20 }}>{d.totalPct != null ? `전체 ${d.totalPct}%` : ''}</b>
+              <div className="muted" style={{ fontSize: 13 }}>{d.period?.started ? `오늘까지 계획대로면 ${d.period.expectedPct}% (${d.period.passed}/${d.period.days}일)` : `${d.period?.start?.slice(5).replace('-', '/')}부터 시작`}</div>
+            </div>
           </div>
           <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>과목별로 두 달 동안 끝낼 교재·강의를 적어 두세요. 매일 칸에 분량을 적고 완성도를 고르면 여기 진척도가 올라가요.</p>
           {!d.items.length && <div className="muted" style={{ padding: '14px 0' }}>아직 계획이 없어요. 아래에서 첫 교재를 추가해 보세요.</div>}
@@ -59,13 +67,12 @@ export default function Month() {
             <div key={s} className="subj-block">
               <h4><span className="dot" style={{ background: subjectColor(s) }} />{subj(s)}</h4>
               {d.items.filter((x) => x.subject === s).map((it) => (
-                <div key={it.id} className="cur-item">
-                  <div className="t">
-                    <button style={{ background: 'none', padding: 0, fontWeight: 700, textAlign: 'left' }} onClick={() => setForm({ ...it })}>{it.title}</button>
-                    <span className="num"><b>{it.done}</b> / {it.total}{it.unit} · <b style={{ color: subjectColor(s) }}>{it.pct}%</b></span>
+                <div key={it.id}>
+                  <PaceBar item={it} period={d.period} />
+                  <div className="row between" style={{ fontSize: 13, marginTop: -4, marginBottom: 6 }}>
+                    <span className="muted">{m}월에 {it.doneMonth}{it.unit} 진행</span>
+                    <button className="small ghost" onClick={() => setForm({ ...it })}>고치기</button>
                   </div>
-                  <div className="pbar"><span style={{ width: `${it.pct}%`, background: subjectColor(s) }} /></div>
-                  <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>{m}월에 {it.doneMonth}{it.unit} 진행</div>
                 </div>
               ))}
             </div>
@@ -82,9 +89,12 @@ export default function Month() {
                 if (!ds) return <div key={`b${i}`} className="blank" />;
                 const x = byDate[ds];
                 const tot = x?.total || 0;
+                const lv = Math.min(1, tot / (goalSec * 1.2));
+                const dark = lv > 0.55;
                 return (
-                  <button key={ds} className={`day ${x?.attended ? 'on' : ''} ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''}`} onClick={() => setSel(ds)}>
-                    <span className="d">{Number(ds.slice(8))}</span>
+                  <button key={ds} className={`day ${x?.attended ? 'on' : ''} ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''}`} onClick={() => setSel(ds)}
+                    style={tot > 0 ? { background: `rgba(56,102,242,${0.08 + lv * 0.72})`, color: dark ? '#fff' : undefined } : undefined}>
+                    <span className="d" style={dark ? { color: 'rgba(255,255,255,.85)' } : undefined}>{Number(ds.slice(8))}{tot >= goalSec ? ' ✓' : ''}</span>
                     <span className="h">{shortH(tot)}</span>
                     {tot > 0 && (
                       <span className="mix">
@@ -95,7 +105,10 @@ export default function Month() {
                 );
               })}
             </div>
-            <div className="row wrap" style={{ gap: 14, marginTop: 14, fontSize: 13 }}>
+            <div className="row wrap" style={{ gap: 10, marginTop: 14, fontSize: 13 }}>
+              <span className="muted">적게</span>{[0.15, 0.35, 0.55, 0.8].map((v) => <span key={v} style={{ width: 16, height: 16, borderRadius: 4, background: `rgba(56,102,242,${v})` }} />)}<span className="muted">많이 · ✓ 하루 목표 달성</span>
+            </div>
+            <div className="row wrap" style={{ gap: 14, marginTop: 8, fontSize: 13 }}>
               {SUBJECTS.map((s) => <span key={s} className="row" style={{ gap: 6 }}><span className="dot" style={{ background: subjectColor(s) }} />{subj(s)}</span>)}
             </div>
           </div>
