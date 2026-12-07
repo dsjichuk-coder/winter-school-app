@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import { useMe } from '@/lib/useMe';
 import Character from '@/components/Character';
-import { CHARACTERS, SUBJECTS, subjectColor } from '@/lib/config';
+import { CHARACTERS, SUBJECTS, subjectColor, subj } from '@/lib/config';
 
 // 첫 입장(언제든 수정): 캐릭터 → 이름·과목별 목표 → 마지막 다짐
 export default function Setup() {
   const router = useRouter();
   const { d } = useMe({ needProfile: false, every: 600000 });
   const [step, setStep] = useState(null);
+  const [profile, setProfile] = useState(false); // 프로필 수정에서만 캐릭터 단계 보임
   const [character, setCharacter] = useState('');
   const [name, setName] = useState('');
   const [goals, setGoals] = useState({});
@@ -24,8 +25,10 @@ export default function Setup() {
     setName(st.display_name || st.name || '');
     setGoals(st.goals || {});
     setPledge(Object.keys(st.goals || {}).length ? st.goal || '' : '');
-    const want = Number(new URLSearchParams(window.location.search).get('step'));
-    setStep(st.character && [0, 1, 2].includes(want) ? want : 0);
+    const q = new URLSearchParams(window.location.search);
+    const want = Number(q.get('step'));
+    setProfile(q.get('profile') === '1' || !st.character);
+    setStep(!st.character ? 0 : [1, 2].includes(want) ? want : q.get('profile') === '1' ? 0 : 1);
   }, [d, step]);
   if (!d || step === null) return <div className="s-wrap muted">불러오는 중…</div>;
 
@@ -41,8 +44,8 @@ export default function Setup() {
     <div className="s-wrap" style={{ maxWidth: 860 }}>
       <div className="row between" style={{ marginBottom: 18 }}>
         <div className="row" style={{ gap: 8 }}>
-          {['캐릭터', '과목별 목표', '마지막 다짐'].map((t, i) => (
-            <button key={t} className="small" style={step === i ? { background: 'var(--navy)', color: '#fff' } : { background: '#fff' }} disabled={!editing && i > step} onClick={() => setStep(i)}>{i + 1}. {t}</button>
+          {['캐릭터', '과목별 목표', '마지막 다짐'].map((t, i) => (i === 0 && !profile) ? null : (
+            <button key={t} className="small" style={step === i ? { background: 'var(--navy)', color: '#fff' } : { background: '#fff' }} disabled={!editing && i > step} onClick={() => setStep(i)}>{profile ? `${i + 1}. ` : ''}{t}</button>
           ))}
         </div>
         {editing && <button className="back" onClick={() => router.replace('/s')}>닫기</button>}
@@ -76,12 +79,12 @@ export default function Setup() {
           <input value={name} maxLength={12} onChange={(e) => setName(e.target.value)} style={{ margin: '8px 0 20px', fontSize: 18 }} />
           {SUBJECTS.map((s) => (
             <div key={s} className="row" style={{ marginBottom: 10 }}>
-              <span className="chip" style={{ background: subjectColor(s), width: 92, justifyContent: 'center' }}>{s}</span>
+              <span className="chip" style={{ background: subjectColor(s), width: 116, justifyContent: 'center' }}>{subj(s)}</span>
               <input className="grow" maxLength={80} placeholder={PH[s]} value={goals[s] || ''} onChange={(e) => setGoals({ ...goals, [s]: e.target.value })} />
             </div>
           ))}
           <div className="row" style={{ marginTop: 18 }}>
-            <button className="ghost" onClick={() => setStep(0)}>이전</button>{SaveNow}
+            {profile && <button className="ghost" onClick={() => setStep(0)}>이전</button>}{SaveNow}
             <button className="dark grow" style={{ padding: 18, fontSize: 18 }} disabled={!name.trim() || !hasGoal} onClick={() => setStep(2)}>다음</button>
           </div>
         </div>
@@ -98,7 +101,7 @@ export default function Setup() {
           </div>
           <div className="card" style={{ background: '#f7f8fa', marginBottom: 16 }}>
             {SUBJECTS.filter((s) => (goals[s] || '').trim()).map((s) => (
-              <div key={s} className="row" style={{ gap: 10, marginBottom: 6, fontSize: 15 }}><span className="dot" style={{ background: subjectColor(s) }} /><b style={{ width: 70 }}>{s}</b><span>{goals[s]}</span></div>
+              <div key={s} className="row" style={{ gap: 10, marginBottom: 6, fontSize: 15 }}><span className="dot" style={{ background: subjectColor(s) }} /><b style={{ width: 110 }}>{subj(s)}</b><span>{goals[s]}</span></div>
             ))}
           </div>
           <textarea className="sentence" rows={2} maxLength={80} placeholder="예: 두 달 동안 하루도 빠지지 않고 끝까지 간다" value={pledge} onChange={(e) => setPledge(e.target.value)} />

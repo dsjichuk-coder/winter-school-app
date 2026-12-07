@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import Bar from '@/components/Bar';
 import Character from '@/components/Character';
-import { SUBJECTS, UNITS, MONTH_GOALS, fmtDur, todayStr, subjectColor, fmtDate } from '@/lib/config';
+import { subj, SUBJECTS, UNITS, MONTH_GOALS, fmtDur, todayStr, subjectColor, fmtDate } from '@/lib/config';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const shift = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
@@ -57,7 +57,7 @@ export default function Month() {
           {!d.items.length && <div className="muted" style={{ padding: '14px 0' }}>아직 계획이 없어요. 아래에서 첫 교재를 추가해 보세요.</div>}
           {subjects.map((s) => (
             <div key={s} className="subj-block">
-              <h4><span className="dot" style={{ background: subjectColor(s) }} />{s}</h4>
+              <h4><span className="dot" style={{ background: subjectColor(s) }} />{subj(s)}</h4>
               {d.items.filter((x) => x.subject === s).map((it) => (
                 <div key={it.id} className="cur-item">
                   <div className="t">
@@ -96,7 +96,7 @@ export default function Month() {
               })}
             </div>
             <div className="row wrap" style={{ gap: 14, marginTop: 14, fontSize: 13 }}>
-              {SUBJECTS.map((s) => <span key={s} className="row" style={{ gap: 6 }}><span className="dot" style={{ background: subjectColor(s) }} />{s}</span>)}
+              {SUBJECTS.map((s) => <span key={s} className="row" style={{ gap: 6 }}><span className="dot" style={{ background: subjectColor(s) }} />{subj(s)}</span>)}
             </div>
           </div>
           <div className="card" style={{ marginTop: 18, paddingBottom: 34 }}>
@@ -112,7 +112,7 @@ export default function Month() {
                 <div style={{ marginTop: 12 }}>
                   {Object.entries(selDay.bySubject).sort((a, b) => b[1] - a[1]).map(([s, sec]) => (
                     <div key={s} className="row" style={{ gap: 10, marginBottom: 6 }}>
-                      <span className="dot" style={{ background: subjectColor(s) }} /><span style={{ width: 70 }}>{s}</span>
+                      <span className="dot" style={{ background: subjectColor(s) }} /><span style={{ width: 96 }}>{subj(s)}</span>
                       <div className="pbar grow"><span style={{ width: `${(sec / selDay.total) * 100}%`, background: subjectColor(s) }} /></div>
                       <span className="num" style={{ width: 80, textAlign: 'right' }}>{fmtDur(sec)}</span>
                     </div>
@@ -134,7 +134,7 @@ function ItemForm({ f: init, onSave, onCancel, onRemove }) {
       <div className="row wrap" style={{ gap: 8, marginBottom: 10 }}>
         {SUBJECTS.map((x) => (
           <button key={x} className="small" onClick={() => setF({ ...f, subject: x })}
-            style={f.subject === x ? { background: subjectColor(x), color: '#fff' } : { background: '#fff', border: `1.5px solid ${subjectColor(x)}`, color: subjectColor(x) }}>{x}</button>
+            style={f.subject === x ? { background: subjectColor(x), color: '#fff' } : { background: '#fff', border: `1.5px solid ${subjectColor(x)}`, color: subjectColor(x) }}>{subj(x)}</button>
         ))}
       </div>
       <input placeholder="교재·강의 이름 (예: 쎈 수학1, 현우진 뉴런)" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />

@@ -7,9 +7,10 @@ import Bar from '@/components/Bar';
 import Character from '@/components/Character';
 import QuestionModal from '@/components/QuestionModal';
 import CheckoutModal from '@/components/CheckoutModal';
+import ClockTimer from '@/components/ClockTimer';
 import {
   SUBJECTS, UNITS, COMPLETION_STEPS, MONTH_GOALS, MAX_SESSION_MIN, DAILY_GOAL_HOURS,
-  fmtDur, fmtClock, hm, currentSlot, fmtDate, subjectColor,
+  fmtDur, fmtClock, hm, currentSlot, fmtDate, subjectColor, subj,
 } from '@/lib/config';
 
 const tint = (hex) => `${hex}14`;
@@ -83,6 +84,7 @@ export default function Today() {
         <button className="grow goal-line" style={{ background: '#fff', textAlign: 'left', fontWeight: 400 }} onClick={() => setModal('goal')}>
           오늘의 목표 <b>“{d.attendance?.day_goal || '아직 없음'}”</b>
         </button>
+
       </div>
 
       <div className="today-top">
@@ -118,13 +120,13 @@ export default function Today() {
                   <div className="what">
                     {s.plan?.subject ? (
                       <>
-                        <b style={{ color: c }}>{s.plan.subject}</b> <b>{s.plan.material}</b>
+                        <b style={{ color: c }}>{subj(s.plan.subject)}</b> <b>{s.plan.material}</b>
                         <div className="sub">{[s.plan.range_text, s.plan.amount ? `${s.plan.amount}${d.curriculum.find((x) => x.id === s.plan.curriculum_id)?.unit || ''}` : ''].filter(Boolean).join(' · ') || '범위를 적어 주세요'}</div>
                       </>
                     ) : <span className="empty">계획 적기</span>}
                   </div>
                   <div className="stat">
-                    {isRun ? <span className="chip" style={{ background: c || 'var(--blue)' }}>진행 중</span>
+                    {isRun ? <span className="chip" style={{ background: c || 'var(--blue)' }}>⏱ 진행 중</span>
                       : s.summary.count ? <><b>{fmtDur(s.summary.total)}</b><div className="muted">{s.summary.avgCompletion != null ? `완성도 ${s.summary.avgCompletion}%` : '완성도 미입력'}</div></>
                         : <span className="muted">-</span>}
                   </div>
@@ -134,38 +136,29 @@ export default function Today() {
           })}
         </div>
 
-        <div className={`timer-card ${running ? 'on' : 'card'}`} style={{ '--c': tColor }}>
-          {running ? (
-            <>
-              <div className="muted" style={{ fontSize: 15 }}>{runningSlot?.start} {runningSlot?.label}</div>
-              <div style={{ fontSize: 26, fontWeight: 800, marginTop: 8 }}>{runningSlot?.plan?.subject || '과목 미입력'} {runningSlot?.plan?.material || ''}</div>
-              <div className="timer-big">{fmtClock(runSec)}</div>
-              <div className="muted" style={{ marginBottom: 18 }}>{hm(running.started_at)} 시작{running.is_self ? ' · 자율' : ''}</div>
-              {runSec >= cap && <div className="badge warn" style={{ marginBottom: 12, whiteSpace: 'normal' }}>{MAX_SESSION_MIN}분까지만 인정돼요. 끄고 완성도를 입력하세요.</div>}
-              <button className="main-btn" disabled={busy} onClick={stop}>공부 끝 · 완성도 입력</button>
-            </>
-          ) : (
-            <>
-              <div className="muted" style={{ fontSize: 15 }}>{target ? `${target.start}–${target.end} ${target.label}` : ''}</div>
-              <div style={{ fontSize: 26, fontWeight: 800, marginTop: 8, color: target?.plan?.subject ? tColor : 'var(--muted)' }}>
-                {target?.plan?.subject ? `${target.plan.subject} ${target.plan.material || ''}` : '계획을 먼저 적어요'}
-              </div>
-              <div className="timer-big" style={{ color: '#c4cad3' }}>00:00</div>
-              <div className="muted" style={{ marginBottom: 18 }}>시작을 누르면 순공이 기록됩니다</div>
-              <button className="main-btn primary" style={{ background: target?.plan?.subject ? tColor : 'var(--blue)' }} disabled={busy || !target} onClick={() => start(target.no)}>
-                {target?.summary.count ? '이어서 시작' : '공부 시작'}
-              </button>
-            </>
-          )}
-          {unrated.length > 0 && !rate && (
-            <button className="sub-btn" style={{ width: '100%', marginTop: 10 }} onClick={() => setRate(unrated[0])}>완성도 미입력 {unrated.length}건 입력하기</button>
-          )}
-          <div className="row" style={{ marginTop: 18 }}>
-            <button className="sub-btn grow" onClick={() => setModal('q')}>질문하기</button>
-            <button className="sub-btn grow" onClick={async () => { await api('/api/lock', {}); router.replace('/'); }}>자리 비움</button>
-            <button className="sub-btn grow" onClick={() => setModal('out')}>하원하기</button>
+        <div className="timer-col">
+        <div className="card timer-card" style={{ '--c': tColor }}>
+          <div className="muted" style={{ fontSize: 15 }}>{(runningSlot || target) ? `${(runningSlot || target).start}–${(runningSlot || target).end} ${(runningSlot || target).label}` : ''}{running?.is_self ? ' · 자율' : ''}</div>
+          <div style={{ fontSize: 26, fontWeight: 800, margin: '6px 0 14px', color: (runningSlot || target)?.plan?.subject ? tColor : 'var(--muted)' }}>
+            {(runningSlot || target)?.plan?.subject ? `${subj((runningSlot || target).plan.subject)} ${(runningSlot || target).plan.material || ''}` : '왼쪽에서 이 칸 계획을 먼저 적어요'}
           </div>
-          <div className="muted" style={{ fontSize: 13, marginTop: 14 }}>오늘 평균 완성도 {d.today.avgCompletion ?? '-'}%</div>
+          <ClockTimer sec={runSec} color={tColor} running={!!running} />
+          {running && runSec >= cap && <div className="badge warn" style={{ marginTop: 10, whiteSpace: 'normal' }}>{MAX_SESSION_MIN}분까지만 인정돼요. 끄고 완성도를 입력하세요.</div>}
+          <div style={{ marginTop: 18 }}>
+            {running
+              ? <button className="main-btn dark" disabled={busy} onClick={stop}>■ 공부 끝 · 완성도 입력</button>
+              : <button className="main-btn primary" style={{ background: target?.plan?.subject ? tColor : 'var(--blue)' }} disabled={busy || !target} onClick={() => start(target.no)}>▶ {target?.summary.count ? '이어서 시작' : '공부 시작'}</button>}
+          </div>
+          {running && <div className="muted" style={{ marginTop: 10, fontSize: 14 }}>{hm(running.started_at)}에 시작 · 다른 칸으로 넘어가려면 먼저 끝을 눌러요</div>}
+          {unrated.length > 0 && !rate && (
+            <button className="ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setRate(unrated[0])}>완성도 미입력 {unrated.length}건 입력하기</button>
+          )}
+        </div>
+        <div className="row" style={{ marginTop: 12 }}>
+          <button className="back grow" onClick={() => setModal('q')}>질문하기</button>
+          <button className="back grow" onClick={async () => { await api('/api/lock', {}); router.replace('/'); }}>자리 비움</button>
+          <button className="dark grow" onClick={() => setModal('out')}>하원하기</button>
+        </div>
         </div>
       </div>
 
@@ -235,7 +228,7 @@ function SlotEditor({ slot, curriculum, onClose, onSaved, onStart }) {
         <div className="row wrap" style={{ gap: 8 }}>
           {SUBJECTS.map((x) => (
             <button key={x} onClick={() => { setSubject(x); setCid(''); }}
-              style={subject === x ? { background: subjectColor(x), color: '#fff' } : { background: '#fff', border: `1.5px solid ${subjectColor(x)}`, color: subjectColor(x) }}>{x}</button>
+              style={subject === x ? { background: subjectColor(x), color: '#fff' } : { background: '#fff', border: `1.5px solid ${subjectColor(x)}`, color: subjectColor(x) }}>{subj(x)}</button>
           ))}
         </div>
         {subject && (

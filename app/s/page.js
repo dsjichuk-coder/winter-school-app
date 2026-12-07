@@ -7,7 +7,7 @@ import Bar from '@/components/Bar';
 import Character from '@/components/Character';
 import QuestionModal from '@/components/QuestionModal';
 import CheckoutModal from '@/components/CheckoutModal';
-import { SUBJECTS, MONTH_GOALS, DAILY_GOAL_HOURS, MAX_SESSION_MIN, fmtDur, fmtDate, hm, subjectColor } from '@/lib/config';
+import { subj, SUBJECTS, MONTH_GOALS, DAILY_GOAL_HOURS, MAX_SESSION_MIN, fmtDur, fmtDate, hm, subjectColor } from '@/lib/config';
 
 // 보딩: 월간 캘린더 / 오늘 중 고르기
 export default function Hub() {
@@ -41,7 +41,7 @@ export default function Hub() {
           <div style={{ fontSize: 19, fontWeight: 700, marginTop: 10 }}>“{d.student.goal}”</div>
           <div className="row wrap" style={{ gap: '6px 18px', marginTop: 14 }}>
             {SUBJECTS.filter((s) => d.student.goals?.[s]).map((s) => (
-              <div key={s} className="row" style={{ gap: 8, fontSize: 14 }}><span className="chip" style={{ background: subjectColor(s), padding: '2px 9px' }}>{s}</span><span style={{ color: 'var(--sub)' }}>{d.student.goals[s]}</span></div>
+              <div key={s} className="row" style={{ gap: 8, fontSize: 14 }}><span className="chip" style={{ background: subjectColor(s), padding: '2px 9px' }}>{subj(s)}</span><span style={{ color: 'var(--sub)' }}>{d.student.goals[s]}</span></div>
             ))}
           </div>
         </div>
@@ -74,7 +74,7 @@ export default function Hub() {
         </button>
 
         <button className="hub-card" onClick={() => router.push('/s/today')}>
-          <div className="row between"><h2>오늘</h2>{running ? <span className="chip" style={{ background: subjectColor(runSlot?.plan?.subject) }}>{runSlot?.plan?.subject || '공부'} 중</span> : null}</div>
+          <div className="row between"><h2>오늘</h2>{running ? <span className="chip" style={{ background: subjectColor(runSlot?.plan?.subject) }}>{subj(runSlot?.plan?.subject) || '공부'} 중</span> : null}</div>
           <div>
             <div className="muted">오늘 순공</div>
             <div className="big">{fmtDur(todayTotal)}</div>
@@ -91,7 +91,7 @@ export default function Hub() {
       </div>
 
       <div className="hub-foot">
-        <button onClick={() => router.push('/s/setup')}>캐릭터·목표·다짐 고치기</button>
+        <button onClick={() => router.push('/s/setup?profile=1')}>프로필 수정</button>
         <button onClick={() => setModal('q')}>질문하기</button>
         <span className="grow" />
         <button onClick={async () => { await api('/api/lock', {}); router.replace('/'); }}>자리 비움</button>
