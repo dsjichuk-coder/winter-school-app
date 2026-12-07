@@ -20,9 +20,11 @@ export const POST = route(async (req) => {
     seat: b.seat ? Number(b.seat) : null,
     parent_name: b.parent_name || '',
     parent_phone: b.parent_phone || '',
-    daily_goal_hours: b.daily_goal_hours ? Number(b.daily_goal_hours) : 7,
+    daily_goal_hours: b.daily_goal_hours ? Number(b.daily_goal_hours) : 5,
     memo: b.memo || '',
     active: b.active !== false,
+    pin_fails: 0,
+    pin_locked_until: null, // 저장하면 PIN 잠금도 풀림
   };
   if (!fields.name) return fail('이름을 입력해 주세요');
   if (b.pin && !/^\d{4}$/.test(String(b.pin))) return fail('PIN은 숫자 4자리입니다');

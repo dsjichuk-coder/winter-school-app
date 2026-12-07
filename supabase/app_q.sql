@@ -20,7 +20,7 @@ begin
   if p_secret is null or not exists (select 1 from private.app_secret where secret = p_secret) then
     raise exception 'unauthorized';
   end if;
-  if p_table not in ('students','attendance','plans','sessions','notices','questions','question_images') then
+  if p_table not in ('students','attendance','plans','sessions','notices','questions','question_images','guards') then
     raise exception 'bad table';
   end if;
 

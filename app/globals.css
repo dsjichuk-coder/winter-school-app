@@ -84,7 +84,7 @@ h1, h2, h3 { margin: 0; }
 .tabs button { background: #fff; }
 .tabs button.on { background: var(--navy); color: #fff; }
 .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+table { width: 100%; min-width: 560px; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
 th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
 th { background: #f7f8fb; font-weight: 600; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -103,4 +103,12 @@ th { background: #f7f8fb; font-weight: 600; }
   .slot .stat { grid-column: 1 / -1; text-align: left; }
   .slot .plan-inputs { grid-template-columns: 1fr; }
   .form-grid { grid-template-columns: 1fr; }
+}
+
+.tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+@media (max-width: 640px) {
+  .admin { padding: 12px; }
+  .admin h1 { font-size: 22px; }
+  .tabs button { padding: 8px 12px; font-size: 14px; }
+  .kakao-row { display: flex; flex-direction: column; gap: 8px; }
 }

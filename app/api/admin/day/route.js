@@ -14,8 +14,18 @@ export const GET = route(async (req) => {
 // action: checkin | checkout | planCheck | closeDay
 export const POST = route(async (req) => {
   if (!(await requireAdmin())) return fail('관리자 로그인이 필요합니다', 401);
-  const { studentId, action } = await body(req);
+  const { studentId, action, sessionId, minutes, completion } = await body(req);
   if (action === 'closeDay') return ok(await closeDay());
+  if (action === 'editSession') {
+    // 크쌤이 기록 보정: 끄는 걸 잊은 타이머, 잘못 누른 기록 등 (0분이면 사실상 삭제)
+    const ss = await one('sessions', { eq: { id: sessionId } });
+    if (!ss) return fail('기록을 찾을 수 없습니다', 404);
+    const m = Math.max(0, Math.min(180, Number(minutes) || 0));
+    const patch = { seconds: Math.round(m * 60), ended_at: ss.ended_at || new Date().toISOString() };
+    if (completion !== undefined) patch.completion = completion === null || completion === '' ? null : Number(completion);
+    await update('sessions', ss.id, patch);
+    return ok({ ok: true });
+  }
   const s = await one('students', { eq: { id: studentId } });
   if (!s) return fail('학생을 찾을 수 없습니다', 404);
   if (action === 'checkin') await checkIn(s);

@@ -5,7 +5,7 @@ import { api } from '@/lib/client';
 import { shrinkImage } from '@/lib/image';
 import Bar from '@/components/Bar';
 import {
-  SUBJECTS, COMPLETION_STEPS, MONTH_GOALS, fmtDur, fmtClock, hm, currentSlot, fmtDate,
+  SUBJECTS, COMPLETION_STEPS, MONTH_GOALS, MAX_SESSION_MIN, DAILY_GOAL_HOURS, fmtDur, fmtClock, hm, currentSlot, fmtDate,
 } from '@/lib/config';
 
 export default function StudentPage() {
@@ -31,6 +31,17 @@ export default function StudentPage() {
   }, [router]);
 
   const [scrolled, setScrolled] = useState(false);
+  const isRunning = !!d?.running;
+  // 타이머가 도는 동안 태블릿 화면이 꺼지지 않게
+  useEffect(() => {
+    if (!isRunning || !('wakeLock' in navigator)) return;
+    let lock = null, alive = true;
+    const get = () => navigator.wakeLock.request('screen').then((l) => { if (alive) lock = l; else l.release(); }).catch(() => {});
+    get();
+    const onVis = () => document.visibilityState === 'visible' && get();
+    document.addEventListener('visibilitychange', onVis);
+    return () => { alive = false; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', onVis); };
+  }, [isRunning]);
   useEffect(() => {
     if (d && !scrolled) {
       document.querySelector('.slot.now')?.scrollIntoView({ block: 'center' });
@@ -49,19 +60,19 @@ export default function StudentPage() {
 
   const now = tick + skew;
   const running = d.running;
-  const runSec = running ? Math.min((now - new Date(running.started_at).getTime()) / 1000, 7200) : 0;
-  const serverRun = running ? Math.min((new Date(d.serverNow) - new Date(running.started_at)) / 1000, 7200) : 0;
+  const runSec = running ? Math.min((now - new Date(running.started_at).getTime()) / 1000, MAX_SESSION_MIN * 60) : 0;
+  const serverRun = running ? Math.min((new Date(d.serverNow) - new Date(running.started_at)) / 1000, MAX_SESSION_MIN * 60) : 0;
   const delta = runSec - serverRun; // 마지막 조회 이후 흐른 시간
   const todayTotal = d.today.total + delta;
   const todaySelf = d.today.self + (running?.is_self ? delta : 0);
   const monthTotal = d.month.total + delta;
   const cur = currentSlot(new Date(now));
-  const goal = (d.student.daily_goal_hours || 7) * 3600;
+  const goal = (d.student.daily_goal_hours || DAILY_GOAL_HOURS) * 3600;
   const monthMax = MONTH_GOALS[MONTH_GOALS.length - 1] * 3600 * 1.1;
   const unrated = d.slots.flatMap((s) => s.sessions).filter((s) => s.ended_at && s.completion == null);
 
-  async function savePlan(slot) {
-    const p = drafts[slot];
+  async function savePlan(slot, override) {
+    const p = override || drafts[slot];
     if (!p) return;
     await api('/api/plan', { slot, ...p }).catch((e) => setErr(e.message));
     setDrafts((x) => { const y = { ...x }; delete y[slot]; return y; });
@@ -138,7 +149,11 @@ export default function StudentPage() {
               <div className={`slot ${cur?.no === s.no ? 'now' : ''} ${s.type === 'self' ? 'selfslot' : ''}`}>
                 <div className="time">{s.start}<small>{s.label}</small></div>
                 <div className="plan-inputs">
-                  <select value={field(s.no, s.plan, 'subject')} onChange={(e) => setField(s.no, s.plan, 'subject', e.target.value)} onBlur={() => savePlan(s.no)}>
+                  <select value={field(s.no, s.plan, 'subject')} onChange={(e) => {
+                    const v = e.target.value;
+                    setField(s.no, s.plan, 'subject', v);
+                    savePlan(s.no, { subject: v, material: field(s.no, s.plan, 'material'), range_text: field(s.no, s.plan, 'range_text') });
+                  }}>
                     <option value="">과목</option>
                     {SUBJECTS.map((x) => <option key={x}>{x}</option>)}
                   </select>
@@ -152,6 +167,7 @@ export default function StudentPage() {
                       ? <>
                           <div><b>{fmtDur(s.summary.total)}</b></div>
                           <div className="muted">{s.summary.avgCompletion != null ? `완성도 ${s.summary.avgCompletion}%` : '완성도 미입력'}</div>
+                          {!running && <button className="small ghost" style={{ marginTop: 4 }} disabled={busy} onClick={() => start(s.no)}>이어하기</button>}
                         </>
                       : <button className="small" disabled={busy} onClick={() => start(s.no)}>시작</button>}
                 </div>
@@ -166,6 +182,7 @@ export default function StudentPage() {
               <div className="muted">{runningSlot?.label} · {runningSlot?.plan?.subject || '과목 미입력'} {runningSlot?.plan?.material ? `· ${runningSlot.plan.material}` : ''}</div>
               <div className={`timer-big running ${running.is_self ? 'self' : ''}`}>{fmtClock(runSec)}</div>
               <div className="muted" style={{ marginBottom: 16 }}>{hm(running.started_at)} 시작{running.is_self ? ' · 자율' : ''}</div>
+              {runSec >= MAX_SESSION_MIN * 60 && <div className="badge warn" style={{ marginBottom: 12 }}>{MAX_SESSION_MIN}분까지만 인정돼요. 끄고 완성도를 입력한 뒤 다음 칸을 시작하세요.</div>}
               <button className="danger" style={{ width: '100%', padding: 18, fontSize: 20 }} disabled={busy} onClick={stop}>공부 끝 · 완성도 입력</button>
             </>
           ) : (
@@ -216,9 +233,12 @@ export default function StudentPage() {
             <h2>하원할까요?</h2>
             <p className="muted">켜져 있는 타이머는 멈추고, 오늘 기록이 학부모님 리포트로 정리됩니다. 휴대폰 챙기는 것 잊지 마세요.</p>
             <p>오늘 순공 <b>{fmtDur(todayTotal)}</b></p>
+            {unrated.length > 0 && <p className="err">완성도를 안 적은 칸이 {unrated.length}개 있어요. 먼저 입력해 주세요.</p>}
             <div className="row">
               <button className="ghost grow" onClick={() => setModal(null)}>취소</button>
-              <button className="primary grow" onClick={async () => { await api('/api/checkout', {}); router.replace('/'); }}>하원</button>
+              {unrated.length > 0
+                ? <button className="primary grow" onClick={() => { setModal(null); setRate(unrated[0]); }}>완성도 입력하기</button>
+                : <button className="primary grow" onClick={async () => { try { await api('/api/checkout', {}); router.replace('/'); } catch (e) { setErr(e.message); setModal(null); } }}>하원</button>}
             </div>
           </div>
         </div>

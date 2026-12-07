@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import Bar from '@/components/Bar';
-import { MONTH_GOALS, fmtDur, hm, fmtDate, currentSlot } from '@/lib/config';
+import { MONTH_GOALS, DAILY_GOAL_HOURS, fmtDur, hm, fmtDate, currentSlot } from '@/lib/config';
 import { checkinText, reportText, reportImage, shareToKakao } from '@/lib/share';
 
 export default function Admin() {
@@ -91,7 +91,7 @@ function NowTab({ ov, reload, setErr }) {
                   ? <span className="badge run">{runSlot?.label} 공부 중 · {hm(r.running.started_at)}~</span>
                   : a && !a.check_out ? <span className="badge warn">{cur ? `${cur.label} 시간인데 타이머 꺼짐` : '휴식'}</span> : null}
               </div>
-              <Bar label="오늘" value={r.today.total} self={r.today.self} max={Math.max((r.student.daily_goal_hours || 7) * 3600 * 1.3, r.today.total)}
+              <Bar label="오늘" value={r.today.total} self={r.today.self} max={Math.max((r.student.daily_goal_hours || DAILY_GOAL_HOURS) * 3600 * 1.3, r.today.total)}
                 right={<b>{fmtDur(r.today.total)}</b>} />
               <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>
                 완성도 {r.today.avgCompletion ?? '-'}% · 계획 {r.planned}/{r.slots.length}칸 · 자율 {fmtDur(r.today.self)} · 이번 달 {fmtDur(r.month.total)}
@@ -111,17 +111,26 @@ function NowTab({ ov, reload, setErr }) {
         <button className="ghost small" onClick={() => act(null, 'closeDay')}>오늘 마감 (남은 학생 모두 하원 처리)</button>
         <span className="muted" style={{ fontSize: 13 }}>매일 20:10에 자동 마감됩니다.</span>
       </div>
-      {detail && <DayDetail r={detail} onClose={() => setDetail(null)} />}
+      {detail && <DayDetail r={detail} onClose={() => setDetail(null)} onSaved={() => { setDetail(null); reload(); }} setErr={setErr} />}
     </>
   );
 }
 
-function DayDetail({ r, onClose }) {
+function DayDetail({ r, onClose, onSaved, setErr }) {
+  const sessions = r.slots.flatMap((s) => s.sessions.map((x) => ({ ...x, label: `${s.start} ${s.label}` })));
+  const [edits, setEdits] = useState({});
+  async function save(x) {
+    const e = edits[x.id] || {};
+    try {
+      await api('/api/admin/day', { action: 'editSession', sessionId: x.id, minutes: e.minutes ?? Math.round((x.seconds || 0) / 60), completion: e.completion ?? x.completion });
+      onSaved();
+    } catch (err) { setErr(err.message); }
+  }
   return (
     <div className="overlay" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 760 }} onClick={(e) => e.stopPropagation()}>
         <div className="row between"><h2>{r.student.name} · {fmtDate(r.date)}</h2><button className="small ghost" onClick={onClose}>닫기</button></div>
-        <table style={{ marginTop: 12 }}>
+        <div className="tscroll" style={{ marginTop: 12 }}><table>
           <thead><tr><th>시간</th><th>과목</th><th>교재·범위</th><th>순공</th><th>완성도</th></tr></thead>
           <tbody>
             {r.slots.map((s) => (
@@ -134,7 +143,25 @@ function DayDetail({ r, onClose }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
+        {sessions.length > 0 && (
+          <details style={{ marginTop: 12 }}>
+            <summary style={{ cursor: 'pointer' }}>타이머 기록 보정 ({sessions.length}건)</summary>
+            <div className="muted" style={{ fontSize: 13, margin: '6px 0' }}>끄는 걸 잊었거나 잘못 누른 기록을 고칩니다. 0분으로 저장하면 기록에서 빠집니다.</div>
+            {sessions.map((x) => (
+              <div key={x.id} className="row wrap" style={{ gap: 6, padding: '6px 0', borderBottom: '1px solid var(--line)' }}>
+                <span style={{ width: 140 }}>{x.label}</span>
+                <span className="muted" style={{ fontSize: 13, width: 90 }}>{hm(x.started_at)}~{x.ended_at ? hm(x.ended_at) : '진행 중'}</span>
+                <input style={{ width: 80 }} inputMode="numeric" defaultValue={Math.round((x.ended_at ? x.seconds : 0) / 60)} onChange={(e) => setEdits({ ...edits, [x.id]: { ...edits[x.id], minutes: e.target.value } })} />분
+                <select style={{ width: 100 }} defaultValue={x.completion ?? ''} onChange={(e) => setEdits({ ...edits, [x.id]: { ...edits[x.id], completion: e.target.value } })}>
+                  <option value="">완성도 -</option>
+                  {[0, 20, 40, 60, 80, 100].map((c) => <option key={c} value={c}>{c}%</option>)}
+                </select>
+                <button className="small" onClick={() => save(x)}>저장</button>
+              </div>
+            ))}
+          </details>
+        )}
         <div className="row" style={{ marginTop: 12 }}>
           <a href={`/r/${r.student.report_token}?date=${r.date}`} target="_blank" rel="noreferrer">학부모 리포트 화면 열기</a>
         </div>
@@ -155,6 +182,7 @@ function KakaoTab({ ov, reload, setErr }) {
       const how = await shareToKakao({ text, blob, filename: `${report.student.name}_${report.date}.png` });
       await api('/api/admin/notices', { id: n.id });
       if (how === 'copied') setMsg('이 기기는 공유창을 지원하지 않아 문구를 복사했습니다. 카카오톡에 붙여넣어 주세요.');
+      if (how === 'shared-image') setMsg(`${report.student.name} 리포트를 보냈습니다. 카톡에 글이 빠졌다면 대화창에 길게 눌러 붙여넣기 하세요 (문구 복사돼 있음).`);
       reload();
     } catch (e) {
       if (e.name !== 'AbortError') setErr(e.message);
@@ -172,22 +200,21 @@ function KakaoTab({ ov, reload, setErr }) {
       {groups.map(([title, list]) => (
         <div key={title} style={{ marginBottom: 18 }}>
           <h3 style={{ marginBottom: 8 }}>{title} {list.length}</h3>
-          <table>
-            <tbody>
-              {list.map((n) => (
-                <tr key={n.id}>
-                  <td style={{ width: 90 }}>{fmtDate(n.date)}</td>
-                  <td><b>{n.student.name}</b> <span className="muted">{n.student.parent_name} {n.student.parent_phone}</span></td>
-                  <td>{n.kind === 'checkin' ? <span className="badge in">등원 알림</span> : <span className="badge run">일일 리포트</span>}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    {n.kind === 'report' && <button className="small ghost" disabled={busy === n.id} onClick={() => send(n, false)} style={{ marginRight: 6 }}>문구만</button>}
-                    <button className={`small ${n.sent_at ? '' : 'primary'}`} disabled={busy === n.id} onClick={() => send(n, true)}>{n.sent_at ? '다시 보내기' : '보내기'}</button>
-                  </td>
-                </tr>
-              ))}
-              {!list.length && <tr><td className="muted">없음</td></tr>}
-            </tbody>
-          </table>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {list.map((n) => (
+              <div key={n.id} className="card row between wrap" style={{ padding: 12, gap: 8 }}>
+                <div>
+                  <div><b>{n.student.name}</b> {n.kind === 'checkin' ? <span className="badge in">등원 알림</span> : <span className="badge run">일일 리포트</span>}</div>
+                  <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{fmtDate(n.date)} · {n.student.parent_name || '학부모'} {n.student.parent_phone}</div>
+                </div>
+                <div className="row" style={{ gap: 6 }}>
+                  {n.kind === 'report' && <button className="small ghost" disabled={busy === n.id} onClick={() => send(n, false)}>문구만</button>}
+                  <button className={n.sent_at ? '' : 'primary'} style={{ padding: '10px 18px' }} disabled={busy === n.id} onClick={() => send(n, true)}>{n.sent_at ? '다시 보내기' : '보내기'}</button>
+                </div>
+              </div>
+            ))}
+            {!list.length && <div className="muted">없음</div>}
+          </div>
         </div>
       ))}
     </div>
@@ -204,7 +231,7 @@ function MonthTab() {
         <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} style={{ width: 200 }} />
         <span className="muted">월 {MONTH_GOALS.join('시간 · ')}시간 달성 시 보상 (자율 시간 포함)</span>
       </div>
-      <table>
+      <div className="tscroll"><table>
         <thead><tr><th>학생</th><th>출석일</th><th>월 순공</th><th>자율</th><th>평균 완성도</th><th style={{ width: '35%' }}>진행</th><th>보상</th></tr></thead>
         <tbody>
           {d?.rows.map((r) => (
@@ -219,7 +246,7 @@ function MonthTab() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -266,7 +293,7 @@ function StudentsTab({ reload }) {
   return (
     <div>
       <button className="primary" onClick={() => { setErr(''); setEdit({ ...EMPTY }); }} style={{ marginBottom: 12 }}>학생 추가</button>
-      <table>
+      <div className="tscroll"><table>
         <thead><tr><th>자리</th><th>이름</th><th>학년·학교</th><th>학부모</th><th>상태</th><th>리포트 링크</th><th></th></tr></thead>
         <tbody>
           {list.map((s) => (
@@ -275,13 +302,13 @@ function StudentsTab({ reload }) {
               <td><b>{s.name}</b></td>
               <td>{s.grade} {s.school}</td>
               <td>{s.parent_name} {s.parent_phone}</td>
-              <td>{s.active ? '재원' : '중단'}</td>
+              <td>{s.active ? '재원' : '중단'}{s.pin_locked_until && new Date(s.pin_locked_until) > new Date() && <span className="badge warn" style={{ marginLeft: 4 }}>PIN 잠김 (수정→저장하면 풀림)</span>}</td>
               <td><a href={`/r/${s.report_token}`} target="_blank" rel="noreferrer">열기</a></td>
               <td><button className="small" onClick={() => { setErr(''); setEdit({ ...s, pin: '' }); }}>수정</button></td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {edit && (
         <div className="overlay" onClick={() => setEdit(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>

@@ -94,3 +94,16 @@ create table if not exists question_images (
   created_at timestamptz default now()
 );
 alter table question_images enable row level security;
+
+-- 로그인 잠금 (12/7 추가)
+alter table students add column if not exists pin_fails int default 0;
+alter table students add column if not exists pin_locked_until timestamptz;
+alter table students alter column daily_goal_hours set default 5;
+create table if not exists guards (
+  id uuid primary key default gen_random_uuid(),
+  key text unique not null,
+  fails int default 0,
+  locked_until timestamptz,
+  created_at timestamptz default now()
+);
+alter table guards enable row level security;
