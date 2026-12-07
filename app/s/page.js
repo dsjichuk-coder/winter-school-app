@@ -7,7 +7,7 @@ import Bar from '@/components/Bar';
 import Character from '@/components/Character';
 import QuestionModal from '@/components/QuestionModal';
 import CheckoutModal from '@/components/CheckoutModal';
-import { MONTH_GOALS, DAILY_GOAL_HOURS, MAX_SESSION_MIN, fmtDur, fmtDate, hm, subjectColor } from '@/lib/config';
+import { SUBJECTS, MONTH_GOALS, DAILY_GOAL_HOURS, MAX_SESSION_MIN, fmtDur, fmtDate, hm, subjectColor } from '@/lib/config';
 
 // 보딩: 월간 캘린더 / 오늘 중 고르기
 export default function Hub() {
@@ -33,13 +33,19 @@ export default function Hub() {
   return (
     <div className="s-wrap">
       {d.demo && <div className="demo" style={{ borderRadius: 12, marginBottom: 12 }}>데모 모드 · 실제 데이터가 아닙니다</div>}
-      <div className="card hub-hero">
+      <div className="card hub-hero" style={{ alignItems: 'flex-start' }}>
         <Character kind={d.student.character} size={108} />
         <div className="grow">
           <div className="muted">{fmtDate(d.date)} · 등원 {hm(d.attendance?.check_in)}</div>
           <h1 style={{ marginTop: 6 }}>{name}님, {hello}</h1>
-          <div className="goal-line" style={{ marginTop: 10 }}>내 목표 <b>“{d.student.goal}”</b></div>
+          <div style={{ fontSize: 19, fontWeight: 700, marginTop: 10 }}>“{d.student.goal}”</div>
+          <div className="row wrap" style={{ gap: '6px 18px', marginTop: 14 }}>
+            {SUBJECTS.filter((s) => d.student.goals?.[s]).map((s) => (
+              <div key={s} className="row" style={{ gap: 8, fontSize: 14 }}><span className="chip" style={{ background: subjectColor(s), padding: '2px 9px' }}>{s}</span><span style={{ color: 'var(--sub)' }}>{d.student.goals[s]}</span></div>
+            ))}
+          </div>
         </div>
+        <button className="small ghost" style={{ background: '#fff' }} onClick={() => router.push('/s/setup?step=1')}>목표 고치기</button>
       </div>
 
       <div className="hub-cards">
@@ -85,7 +91,7 @@ export default function Hub() {
       </div>
 
       <div className="hub-foot">
-        <button onClick={() => router.push('/s/setup')}>캐릭터·목표 바꾸기</button>
+        <button onClick={() => router.push('/s/setup')}>캐릭터·목표·다짐 고치기</button>
         <button onClick={() => setModal('q')}>질문하기</button>
         <span className="grow" />
         <button onClick={async () => { await api('/api/lock', {}); router.replace('/'); }}>자리 비움</button>

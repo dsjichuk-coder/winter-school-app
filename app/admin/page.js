@@ -131,7 +131,8 @@ function DayDetail({ r, onClose, onSaved, setErr }) {
       <div className="modal" style={{ maxWidth: 760 }} onClick={(e) => e.stopPropagation()}>
         <div className="row between"><h2>{r.student.name} · {fmtDate(r.date)}</h2><button className="small ghost" onClick={onClose}>닫기</button></div>
         <div style={{ marginTop: 10, fontSize: 14, lineHeight: 1.7 }}>
-          {r.student.goal && <div><span className="muted">윈터스쿨 목표</span> “{r.student.goal}”</div>}
+          {r.student.goal && <div><span className="muted">다짐</span> “{r.student.goal}”</div>}
+          {Object.entries(r.student.goals || {}).map(([k, v]) => <div key={k}><span className="muted">{k} 목표</span> {v}</div>)}
           <div><span className="muted">오늘의 목표</span> {r.attendance?.day_goal ? `“${r.attendance.day_goal}”` : '-'}</div>
           <div><span className="muted">오늘 느낀 점</span> {r.attendance?.reflection ? `“${r.attendance.reflection}”` : '-'}</div>
         </div>
