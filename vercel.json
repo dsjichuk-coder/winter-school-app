@@ -1,3 +1,4 @@
 {
+  "regions": ["icn1"],
   "crons": [{ "path": "/api/cron/close", "schedule": "10 11 * * *" }]
 }
