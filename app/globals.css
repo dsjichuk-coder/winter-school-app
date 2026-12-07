@@ -168,3 +168,5 @@ th { background: #f7f8fa; font-weight: 600; }
   .cal .day { min-height: 64px; padding: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar .fill { transition: none; } }
+.next-line { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: #f6f7f9; border-left: 4px solid var(--nc, #c9cfd8); text-align: left; font-size: 15px; }
+.note-box { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff7e8; color: #8a5a00; font-size: 14px; line-height: 1.5; }
