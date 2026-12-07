@@ -9,5 +9,5 @@ export const GET = route(async (req) => {
   const ym = new URL(req.url).searchParams.get('ym') || monthStr();
   const students = await list('students', { order: ['seat', 'asc'] });
   const rows = await Promise.all(students.map(async (s) => ({ student: publicStudent(s), ...(await monthTotals(s.id, ym)) })));
-  return ok({ ym, rows: rows.filter((r) => r.student.active || r.total > 0) });
+  return ok({ ym, rows: rows.filter((r) => !r.student.name.startsWith('__') && (r.student.active || r.total > 0)) });
 });

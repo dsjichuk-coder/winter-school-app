@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const GET = route(async () => {
   if (!(await requireAdmin())) return fail('관리자 로그인이 필요합니다', 401);
   const rows = await list('students', { order: ['seat', 'asc'] });
-  return ok({ students: rows.map(publicStudent) });
+  return ok({ students: rows.filter((s) => !s.name.startsWith('__')).map(publicStudent) });
 });
 
 export const POST = route(async (req) => {
