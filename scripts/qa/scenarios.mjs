@@ -12,7 +12,11 @@ const p = await ctx.newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 const R = []; let d0;
 const log = (name, okv, info = '') => { R.push(`${okv ? 'PASS' : 'FAIL'} ${name} ${info}`); console.log(okv ? 'PASS' : 'FAIL', name, info); };
-const clock = async (t) => { await p.request.post(B + '/api/demo/clock', { data: { at: `2026-12-07T${t}+09:00` } }); };
+// 테스트 날짜 = 서버 기준 오늘(KST). 데모 시드는 지난 날짜에만 기록이 있어서 오늘은 빈 하루
+const D = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const D2 = new Date(Date.now() + 33 * 3600e3).toISOString().slice(0, 10);
+const utc = (hm) => new Date(`${D}T${hm}:00+09:00`).toISOString().slice(0, 16);
+const clock = async (t) => { await p.request.post(B + '/api/demo/clock', { data: { at: `${D}T${t}+09:00` } }); };
 const go = async (t) => { await clock(t); await p.reload(); await p.waitForTimeout(1200); };
 const shot = async (n) => { await p.waitForTimeout(500); await p.screenshot({ path: `${OUT}/${n}.png` }); };
 const me = async () => (await (await p.request.get(B + '/api/me')).json());
@@ -31,7 +35,7 @@ await shot('qa01_0750_시작전');
 // 1b 5분 전 미리 켜기: 시간은 08:00부터
 await go('07:56:00'); t = await btn().innerText(); log('07:56 미리 켜기 가능', !(await btn().isDisabled()) && t.includes('미리 켜기'), t);
 await btn().click(); await p.waitForTimeout(900);
-d0 = await me(); log('미리 켜도 08:00부터 쌓임', d0.running?.started_at?.startsWith('2026-12-06T23:00:00'), d0.running?.started_at);
+d0 = await me(); log('미리 켜도 08:00부터 쌓임', d0.running?.started_at?.startsWith(utc('08:00')), d0.running?.started_at);
 await shot('qa01b_미리켜기');
 await p.getByRole('button', { name: /시작 취소/ }).click(); await p.getByRole('button', { name: /이번 시작 지우기/ }).click(); await p.waitForTimeout(800);
 // 2 계획 없이 08:05 시작
@@ -59,7 +63,7 @@ await go('08:49:52'); await p.waitForTimeout(12000);
 const modal = await p.locator('.modal').innerText().catch(() => '');
 log('08:50 자동 종료 + 완성도 질문', modal.includes('자동으로 멈췄어요'), '');
 await shot('qa04_자동종료');
-d = await me(); const s1 = d.slots[0].sessions[0]; log('자동 종료 시각 08:50, 약 45분 인정', s1.ended_at?.startsWith('2026-12-06T23:50') && Math.abs(s1.seconds - 2700) < 15, `${s1.ended_at} ${s1.seconds}`);
+d = await me(); const s1 = d.slots[0].sessions[0]; log('자동 종료 시각 08:50, 약 45분 인정', s1.ended_at?.startsWith(utc('08:50')) && Math.abs(s1.seconds - 2700) < 15, `${s1.ended_at} ${s1.seconds}`);
 await p.locator('.comp button', { hasText: '80%' }).click(); await p.waitForTimeout(600);
 // 8 쉬는 시간
 await go('08:53:00'); t = await btn().innerText(); log('08:53 쉬는 시간엔 시작 잠김 + 남은 시간', (await btn().isDisabled()) && t.includes('09:00'), t);
@@ -95,9 +99,9 @@ await p.locator('.comp button', { hasText: '80%' }).click(); await p.waitForTime
 const a = await ctx.newPage();
 await a.request.post(B + '/api/admin/login', { data: { password: '0000' } });
 const sid = d.student.id;
-let cr = await (await a.request.post(B + '/api/admin/day', { data: { action: 'credit', studentId: sid, date: '2026-12-07', kind: '특강', from: 12, to: 16 } })).json();
+let cr = await (await a.request.post(B + '/api/admin/day', { data: { action: 'credit', studentId: sid, date: D, kind: '특강', from: 12, to: 16 } })).json();
 log('특강 12~16 인정 4칸', cr.added === 4, JSON.stringify(cr));
-cr = await (await a.request.post(B + '/api/admin/day', { data: { action: 'credit', studentId: sid, date: '2026-12-07', kind: '특강', from: 12, to: 16 } })).json();
+cr = await (await a.request.post(B + '/api/admin/day', { data: { action: 'credit', studentId: sid, date: D, kind: '특강', from: 12, to: 16 } })).json();
 log('두 번 눌러도 중복 없음', cr.added === 0);
 d = await me(); log('특강 칸 13:00(학생 25분 기록 대신) 60분', d.slots[4].summary.total === 3600 && d.slots[4].sessions.length === 1, `${d.slots[4].summary.total}`);
 await a.close();
@@ -112,14 +116,14 @@ await p.keyboard.press('Escape'); await p.mouse.click(5, 5); await p.waitForTime
 t = await btn().innerText(); log('19:50 이후 시작 잠김', (await btn().isDisabled()) && t.includes('모두 끝'), t);
 log('하원하기 버튼 그대로', await p.getByRole('button', { name: '하원하기' }).count() > 0);
 // 16 다음 날
-await clock('08:10:00'); await p.request.post(B + '/api/demo/clock', { data: { at: '2026-12-08T08:10:00+09:00' } });
+await clock('08:10:00'); await p.request.post(B + '/api/demo/clock', { data: { at: `${D2}T08:10:00+09:00` } });
 await p.reload(); await p.waitForTimeout(2500);
 log('다음 날 열면 첫 화면(PIN)으로', !p.url().includes('/s'), p.url());
 await p.getByRole('button', { name: /박서연/ }).click();
 for (const k of '1234') await p.locator('.pinpad button', { hasText: new RegExp(`^${k}$`) }).click();
 await p.waitForURL(/\/s/); await p.goto(B + '/s/today'); await p.waitForTimeout(1200);
 const gm = await p.locator('.modal').innerText().catch(() => ''); d = await me();
-log('다음 날 새 하루: 오늘 목표부터, 기록 0', gm.includes('오늘의 목표') && d.today.total === 0 && d.date === '2026-12-08', d.date);
+log('다음 날 새 하루: 오늘 목표부터, 기록 0', gm.includes('오늘의 목표') && d.today.total === 0 && d.date === D2, d.date);
 await shot('qa10_다음날');
 fs.writeFileSync(`${OUT}/qa_result.txt`, R.join('\n'));
 await clock(null); await b.close();
