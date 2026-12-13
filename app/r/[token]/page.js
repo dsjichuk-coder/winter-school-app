@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import Bar from '@/components/Bar';
 import PaceBar from '@/components/PaceBar';
+import MyLectures from '@/components/MyLectures';
 import { ACADEMY_NAME, MONTH_GOALS, fmtDur, fmtDate, hm } from '@/lib/config';
 
 export default function ParentReport() {
@@ -76,6 +77,7 @@ export default function ParentReport() {
           {r.curriculum.map((it) => <PaceBar key={it.id} item={it} period={r.period} />)}
         </div>
       )}
+      <MyLectures items={r.student.lectures} title="인강 처방" parent />
       <div className="muted" style={{ fontSize: 12, textAlign: 'center' }}>순공은 타이머로 잰 공부 시간과 크쌤이 출석으로 인정한 특강·수업 시간입니다. 반 평균은 익명으로 계산됩니다.</div>
     </div>
   );

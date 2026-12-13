@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import Bar from '@/components/Bar';
+import ConsultTab from '@/components/ConsultTab';
 import { MONTH_GOALS, DAILY_GOAL_HOURS, fmtDur, hm, fmtDate, currentSlot } from '@/lib/config';
 import { checkinText, reportText, reportImage, shareToKakao } from '@/lib/share';
 
@@ -36,7 +37,7 @@ export default function Admin() {
           </div>
         </div>
         <div className="tabs">
-          {[['now', '오늘 현황'], ['kakao', `카톡 보내기${unsent ? ` (${unsent})` : ''}`], ['month', '월간·보상'], ['q', `질문${ov.pendingQ ? ` (${ov.pendingQ})` : ''}`], ['students', '학생 관리']].map(([k, l]) => (
+          {[['now', '오늘 현황'], ['kakao', `카톡 보내기${unsent ? ` (${unsent})` : ''}`], ['month', '월간·보상'], ['q', `질문${ov.pendingQ ? ` (${ov.pendingQ})` : ''}`], ['consult', '상담·인강'], ['students', '학생 관리']].map(([k, l]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -45,6 +46,7 @@ export default function Admin() {
         {tab === 'kakao' && <KakaoTab ov={ov} reload={load} setErr={setErr} />}
         {tab === 'month' && <MonthTab />}
         {tab === 'q' && <QTab reload={load} />}
+        {tab === 'consult' && <ConsultTab />}
         {tab === 'students' && <StudentsTab reload={load} period={ov?.period} />}
       </div>
     </div>
