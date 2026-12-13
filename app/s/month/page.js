@@ -5,6 +5,7 @@ import { api } from '@/lib/client';
 import Bar from '@/components/Bar';
 import Character from '@/components/Character';
 import PaceBar from '@/components/PaceBar';
+import MyLectures from '@/components/MyLectures';
 import { subj, SUBJECTS, UNITS, MONTH_GOALS, fmtDur, todayStr, subjectColor, fmtDate } from '@/lib/config';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -132,6 +133,7 @@ export default function Month() {
         </div>
       </div>
 
+      {d.student.lectures?.length > 0 && <div style={{ marginTop: 18 }}><MyLectures items={d.student.lectures} /></div>}
       <div style={{ marginTop: 18 }}>
         <div className="card plan-card">
           <div className="row between" style={{ marginBottom: 6 }}>
