@@ -95,6 +95,14 @@ await p.locator('.comp button', { hasText: '100%' }).click().catch(() => log('�
 await go('16:10:00'); await btn().click(); await p.waitForTimeout(800); d = await me(); log('16시 이후 자율로 기록', d.running?.is_self === true);
 await p.getByRole('button', { name: /공부 끝/ }).click(); await p.waitForTimeout(800);
 await p.locator('.comp button', { hasText: '80%' }).click(); await p.waitForTimeout(500);
+// 13a 한 칸을 끊어 두 번 하면 그 칸 완성도 = 마지막으로 고른 값
+await go('17:00:00'); await btn().click(); await p.waitForTimeout(800);
+await go('17:15:00'); await p.getByRole('button', { name: /공부 끝/ }).click(); await p.waitForTimeout(800);
+await p.locator('.comp button', { hasText: '40%' }).click(); await p.waitForTimeout(500);
+await go('17:25:00'); await btn().click(); await p.waitForTimeout(800);
+await go('17:40:00'); await p.getByRole('button', { name: /공부 끝/ }).click(); await p.waitForTimeout(800);
+await p.locator('.comp button', { hasText: '80%' }).click(); await p.waitForTimeout(500);
+d = await me(); log('한 칸 두 번 하면 마지막 완성도(80%)', d.slots[8].sessions.length === 2 && d.slots[8].summary.avgCompletion === 80, `n=${d.slots[8].sessions.length} ${d.slots[8].summary.avgCompletion}%`);
 // 13b 관리자 특강·수업 인정
 const a = await ctx.newPage();
 await a.request.post(B + '/api/admin/login', { data: { password: '0000' } });
