@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>크쌤 설계관리반</title>
+<meta name="claude:search" content="겨울방학 소수 정예 관리반을 학부모에게 소개하는 한 페이지 홈페이지입니다. 예비고1, 예비고2, 예비고3 탭을 눌러 학년별 고민, 원장의 공부 이야기, 제공 내용을 위에서 아래로 읽습니다. 파란 첫 화면에 실제 관리 웹앱 화면을 보여 주는 학원 모집 랜딩 페이지입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--ink:light-dark(#141a2b,#eef1f8);--mute:light-dark(#566078,#a8b1c7);--blue:#2443d6;--field:light-dark(#2443d6,#1a2f97);--soft:light-dark(#eef2ff,#171e33);--line:light-dark(#dfe4f0,#2a3350);--acc:light-dark(#e8462a,#ff7a5c);--card:light-dark(#ffffff,#141a2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+img{max-width:100%;display:block}
+h1,h2,h3{line-height:1.2;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.6vw,40px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+p{margin:.5em 0}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.small{font-size:13.5px;color:var(--mute)}
+/* hero */
+.hero{background:var(--field);color:#fff;padding-bottom:0}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:end}
+.brand{font-weight:700;opacity:.85;margin-bottom:18px}
+.hero h1{font-size:clamp(38px,5.6vw,60px);font-weight:800;line-height:1.08}
+.hero .sub{font-size:clamp(18px,2vw,22px);margin:18px 0 8px;font-weight:600}
+.hero .lead{opacity:.9;max-width:34em}
+.pill{display:inline-block;background:#fff;color:var(--blue);font-weight:800;border-radius:99px;padding:8px 16px;margin:20px 8px 0 0}
+.pill.o{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)}
+.shot{background:#f3f5fa;border-radius:20px 20px 0 0;padding:14px 14px 0;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.shot img{border-radius:10px 10px 0 0}
+.cap{font-size:13px;opacity:.8;margin:10px 0 0}
+.hero .heroText{padding-bottom:clamp(36px,5vw,64px)}
+/* tabs */
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-inline:max(5vw,16px)}
+nav.tabs .in{display:flex;gap:6px;overflow-x:auto}
+nav.tabs a{flex:none;min-height:56px;display:flex;align-items:center;padding:0 18px;font-weight:700;font-size:17px;color:var(--mute);text-decoration:none;border-bottom:4px solid transparent}
+nav.tabs a[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+nav.tabs a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.panel[hidden]{display:none}
+.kick{color:var(--acc);font-weight:800;font-size:15px;margin-bottom:10px}
+/* needs */
+.needs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+.need{background:var(--soft);border-radius:18px;padding:24px}
+.need h3{margin-bottom:10px}
+.need ul{margin:0;padding-left:1.1em}
+.need li{margin:.4em 0}
+.quote{font-size:clamp(20px,2.4vw,26px);font-weight:700;line-height:1.4;margin-top:28px;max-width:30em}
+/* story */
+.story{background:var(--ink);color:var(--bg)}
+.story .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.story .kick{color:var(--acc)}
+.climb{display:flex;align-items:flex-end;gap:12px;height:230px}
+.climb div{flex:1;border-radius:10px 10px 0 0;display:flex;flex-direction:column;justify-content:flex-start;padding:12px;font-weight:800;font-size:22px;color:#fff}
+.climb span{font-size:13px;font-weight:600;opacity:.85}
+.story p{opacity:.9}
+/* offers */
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:28px}
+.offer{border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--card)}
+.offer b{display:block;font-size:18px;margin-bottom:6px}
+.offer.key{background:var(--field);color:#fff;border-color:transparent}
+/* special module */
+.mod{background:var(--soft)}
+.bars{margin-top:22px;display:grid;gap:14px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:12px;align-items:center}
+.bar .t{height:30px;background:light-dark(#dfe5f5,#222b47);border-radius:8px;overflow:hidden}
+.bar .f{height:100%;background:var(--blue);border-radius:8px}
+.bar .f.a{background:var(--acc)}
+.bar em{font-style:normal;font-weight:800;text-align:right}
+.week{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.day{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--line)}
+.day strong{font-size:26px;display:block;margin:4px 0}
+.tablewrap{overflow-x:auto;margin-top:22px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:light-dark(#f4f6fc,#1a2138);font-weight:700}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;white-space:nowrap}
+.all{color:var(--acc);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:24px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px;counter-reset:s}
+.step{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--line);position:relative}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--field);color:#fff;font-weight:800;margin-bottom:12px}
+.step b{display:block;font-size:17px;margin-bottom:4px}
+/* day schedule */
+.sched{margin-top:26px;display:flex;border-radius:14px;overflow:hidden;min-height:96px}
+.sched div{padding:12px 10px;color:#fff;font-size:14px;line-height:1.35}
+.sched div b{display:block;font-size:15px}
+.mng{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;margin-top:28px;align-items:start}
+.frame{background:light-dark(#eef1f7,#1a2138);border-radius:18px;padding:12px}
+.frame img{border-radius:10px}
+.frame p{margin:10px 4px 2px;font-weight:600}
+.recruit{background:var(--field);color:#fff}
+.recruit dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:28px 0 0}
+.recruit dl div{background:rgba(255,255,255,.1);border-radius:14px;padding:18px}
+.recruit dt{font-size:14px;opacity:.8}
+.recruit dd{margin:4px 0 0;font-size:20px;font-weight:800}
+.recruit dd.blank{opacity:.6;font-weight:600;font-size:16px}
+.src{font-size:13.5px;color:var(--mute)}
+.src a{color:inherit}
+@media(max-width:860px){.hero .in,.story .in,.mng,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .heroText{padding-bottom:0}}
+@media(max-width:600px){.needs,.week,.steps{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:6.5em minmax(0,1fr) 4.5em;font-size:14px}.sched{flex-direction:column}.sched div{width:auto!important}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--mute);font-weight:600}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="in">
+    <div class="heroText">
+      <div class="brand">크쌤 윈터스쿨 2027</div>
+      <h1>크쌤 설계관리반</h1>
+      <p class="sub">15명 한정. 계획을 짜 주고, 끝까지 관리하는 반.</p>
+      <p class="lead">관리형 독서실은 자리를 줍니다. 크쌤 설계관리반은 계획을 줍니다. 국어·수학·영어·탐구 현재 등급을 보고 과목별 시간 비중을 크쌤이 직접 설계하고, 매일 지켜졌는지 기록으로 확인합니다.</p>
+      <span class="pill">2027년 1~2월 겨울방학</span><span class="pill o">예비고1 · 예비고2 · 예비고3</span>
+    </div>
+    <figure class="shot" style="margin:0">
+      <img src="img/today.jpg" alt="학생 태블릿 화면: 오늘의 시간표 11칸과 지금 칸의 순공 타이머">
+    </figure>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="학년 선택">
+  <div class="in" role="tablist">
+    <a href="#g1" id="t-g1" role="tab" aria-controls="g1">예비고1</a>
+    <a href="#g2" id="t-g2" role="tab" aria-controls="g2">예비고2</a>
+    <a href="#g3" id="t-g3" role="tab" aria-controls="g3">예비고3</a>
+  </div>
+</nav>
+
+<!-- ============ 예비고1 ============ -->
+<main>
+<section class="panel" id="g1" role="tabpanel" aria-labelledby="t-g1">
+  <div class="band"><div class="in">
+    <div class="kick">예비고1 · 첫 내신 설계</div>
+    <h2>고등학교가 어떻게 돌아가는지 모른 채 3월을 맞게 할 수는 없습니다</h2>
+    <div class="needs">
+      <div class="need"><h3>학부모님의 고민</h3><ul>
+        <li>고1 1학기 내신이 대입의 출발점이라는데, 무엇부터 시켜야 할지 모르겠다.</li>
+        <li>5등급제에서는 한 등급 차이가 크다는데, 첫 시험을 망치면 어떡하나.</li>
+        <li>학원을 몇 개 보내도 아이가 스스로 공부하는 모습은 잘 안 보인다.</li></ul></div>
+      <div class="need"><h3>학생의 고민</h3><ul>
+        <li>중학교 때와 공부량이 다르다는데, 하루에 무엇을 얼마나 해야 하는지 모른다.</li>
+        <li>약한 과목이 있는데 어디서부터 다시 해야 할지 감이 없다.</li>
+        <li>통합사회·통합과학은 이름만 들어 봤다.</li></ul></div>
+    </div>
+    <p class="quote">필요한 건 문제집 한 권이 아니라, 고등 3년의 흐름을 아는 사람이 짜 주는 첫 두 달입니다.</p>
+  </div></div>
+
+  <div class="band story"><div class="in">
+    <div>
+      <div class="kick">크쌤의 이야기</div>
+      <h2>고2 전과목 평균 7등급에서, 재수 후 1등급까지</h2>
+      <p>무엇을, 어떻게, 언제 공부해야 할지 전혀 몰랐습니다. 열심히 하는데 성적이 안 오르는 이유는 노력이 아니라 설계가 없어서였습니다.</p>
+      <p>예비고1에게 이 이야기를 하는 이유는 하나입니다. 저처럼 고2가 되어서야 방법을 찾지 않도록, 시작부터 순서를 잡아 주기 위해서입니다.</p>
+      <p class="small" style="color:inherit;opacity:.7">등급은 9등급제 기준입니다.</p>
+    </div>
+    <div class="climb" aria-label="7등급에서 1등급까지 오른 과정">
+      <div style="height:30%;background:#6b7590">7등급<span>고2 전과목 평균</span></div>
+      <div style="height:62%;background:#3f5fe0">방법을 찾다<span>무엇을·어떻게·언제</span></div>
+      <div style="height:100%;background:var(--acc)">1등급<span>재수 후</span></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="in">
+    <div class="kick">예비고1에게 제공하는 것</div>
+    <h2>평일엔 약한 주과목, 주말엔 통합사회·통합과학 1회독</h2>
+    <div class="offers">
+      <div class="offer key"><b>1:1 학습 설계 상담</b>중학교 성적과 공부 습관을 보고 국·영·수·탐 시간 비중을 정합니다.</div>
+      <div class="offer"><b>약한 주과목 집중</b>평일 자습 시간은 가장 약한 주과목부터. 고1 1학기 범위의 개념을 먼저 세웁니다.</div>
+      <div class="offer"><b>인강 처방</b>EBSi·대성마이맥·메가스터디·이투스 중에서 수준에 맞는 강좌를 골라 드립니다.</div>
+      <div class="offer"><b>고등 공부법 안내</b>내신·수행평가·학생부가 어떻게 연결되는지, 고등 3년의 흐름을 설명합니다.</div>
+    </div>
+  </div></div>
+
+  <div class="band mod"><div class="in">
+    <div class="kick">통합사회·통합과학, 정말 1회독이 되나요?</div>
+    <h2>1학기 범위(통합사회1·통합과학1)는 주말만으로 충분합니다</h2>
+    <p>토요일과 일요일 오전 4시간씩, 8주 동안 과목당 32시간이 생깁니다. 개념 강좌 15~20시간에 복습·문제 풀이를 더하면 과목당 23~30시간이 필요합니다.</p>
+    <div class="week">
+      <div class="day"><span class="small">토요일 08:00~12:00</span><strong>통합과학</strong>개념 강좌 + 단원 확인 문제</div>
+      <div class="day"><span class="small">일요일 08:00~12:00</span><strong>통합사회</strong>개념 강좌 + 핵심 개념 정리</div>
+    </div>
+    <div class="bars">
+      <div class="bar"><span>주말 확보 시간</span><div class="t"><div class="f" style="width:100%"></div></div><em>32시간</em></div>
+      <div class="bar"><span>1회독 필요 시간</span><div class="t"><div class="f a" style="width:94%;opacity:.45"></div></div><em>23~30시간</em></div>
+    </div>
+    <p class="small">과목당 기준의 추정치입니다. 실제 수강할 강좌의 강의 수가 정해지면 다시 계산해 안내합니다. 2학기 범위까지 끝내는 것은 약속하지 않습니다. 주말 운영 시간은 확정 후 안내합니다.</p>
+  </div></div>
+</section>
+
+<!-- ============ 예비고2 ============ -->
+<section class="panel" id="g2" role="tabpanel" aria-labelledby="t-g2" hidden>
+  <div class="band"><div class="in">
+    <div class="kick">예비고2 · 약점 역전 설계</div>
+    <h2>1학년 성적표에 답이 있습니다. 발목 잡는 과목이 어디인지부터 봅니다</h2>
+    <div class="needs">
+      <div class="need"><h3>학부모님의 고민</h3><ul>
+        <li>1학년 성적이 생각보다 안 나왔다. 아직 늦지 않았는지 알고 싶다.</li>
+        <li>잘하는 과목만 하고 약한 과목은 피하는 것 같다.</li>
+        <li>교과전형은 주요 과목만 보는 줄 알았는데, 정말 그런가.</li></ul></div>
+      <div class="need"><h3>학생의 고민</h3><ul>
+        <li>어느 과목이 약한지는 아는데, 어떻게 올려야 할지 모른다.</li>
+        <li>약한 과목은 손이 안 가서 계획을 세워도 지켜지지 않는다.</li>
+        <li>2학년 과목이 늘어나면 더 따라가기 힘들 것 같다.</li></ul></div>
+    </div>
+    <p class="quote">상위권 대학 교과전형은 대부분 주요 과목만 보지 않습니다. 약한 한 과목이 평균 전체를 끌어내립니다.</p>
+  </div></div>
+
+  <div class="band story"><div class="in">
+    <div>
+      <div class="kick">크쌤의 이야기</div>
+      <h2>고2 전과목 평균 7등급에서, 재수 후 1등급까지</h2>
+      <p>크쌤도 고2 때 전과목 평균 7등급이었습니다. 무엇을, 어떻게, 언제 공부해야 할지 몰랐기 때문입니다.</p>
+      <p>바뀐 건 약한 과목을 정확히 짚고, 거기에 시간을 먼저 배정한 순간부터였습니다. 예비고2 겨울방학은 그 순서를 잡기에 가장 좋은 때입니다.</p>
+      <p class="small" style="color:inherit;opacity:.7">등급은 9등급제 기준입니다.</p>
+    </div>
+    <div class="climb" aria-label="7등급에서 1등급까지 오른 과정">
+      <div style="height:30%;background:#6b7590">7등급<span>고2 전과목 평균</span></div>
+      <div style="height:62%;background:#3f5fe0">약점부터<span>시간 배정을 바꾸다</span></div>
+      <div style="height:100%;background:var(--acc)">1등급<span>재수 후</span></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="in">
+    <div class="kick">왜 약한 과목부터인가</div>
+    <h2>서울 주요 10개 대학 교과전형, 대부분 ‘등급 있는 전 과목’을 봅니다</h2>
+    <p>2028학년도 인문계 기준입니다. 국·영·수만 잘해서는 평균이 지켜지지 않습니다.</p>
+    <div class="tablewrap">
+      <table class="stack">
+        <thead><tr><th>대학 · 전형</th><th>전형 방법</th><th>반영 과목</th></tr></thead>
+        <tbody id="univ"></tbody>
+      </table>
+    </div>
+    <p class="src">출처: 각 대학 2028학년도 대입전형 시행계획(연세·고려·한양·서울시립·경희 공식 자료), 산에듀 2028 학생부교과전형 정리(2026.9.23), 머니투데이(2026.6.1), 전자신문(2026.6~7, 서강·성균관·중앙), 메트로서울(2026.10.22). 한국외대·이화여대 반영 과목은 공식 모집요강 발표 후 확인이 필요합니다.</p>
+
+    <div class="two">
+      <div>
+        <h3>3등급부터 점수가 크게 깎입니다</h3>
+        <p>5등급제에서 대학이 매기는 등급별 점수입니다. 1등급과 2등급은 몇 점 차이가 나지 않지만, 3등급부터는 한 등급마다 점수가 크게 떨어집니다. 잘하는 과목을 1등급으로 다듬는 것보다, 약한 과목을 3등급 아래에서 2등급으로 끌어올리는 쪽이 평균에 훨씬 크게 작용합니다.</p>
+      </div>
+      <div id="gscore"></div>
+    </div>
+  </div></div>
+
+  <div class="band mod"><div class="in">
+    <div class="kick">예비고2에게 제공하는 것</div>
+    <h2>1학년 성적 분석부터 매일 점검까지</h2>
+    <div class="offers">
+      <div class="offer key"><b>1학년 성적 분석 상담</b>과목별 등급과 원점수를 보고 평균을 끌어내리는 과목을 찾습니다.</div>
+      <div class="offer"><b>약점 과목 시간 비중 설계</b>예: 국어 40% · 수학 30% · 영어 20% · 탐구 10%처럼 약한 과목에 시간을 먼저 배정합니다.</div>
+      <div class="offer"><b>인강 처방</b>4개 사이트 강사 정보를 바탕으로 현재 등급에 맞는 강좌를 고릅니다.</div>
+      <div class="offer"><b>2학년 선택과목 대비</b>2학년에 새로 배울 과목의 개념을 겨울에 미리 잡아 둡니다.</div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 예비고3 ============ -->
+<section class="panel" id="g3" role="tabpanel" aria-labelledby="t-g3" hidden>
+  <div class="band"><div class="in">
+    <div class="kick">예비고3 · 마지막 1년 설계</div>
+    <h2>지금 필요한 건 큰 변화가 아니라, 정확한 판단입니다</h2>
+    <div class="needs">
+      <div class="need"><h3>학부모님의 고민</h3><ul>
+        <li>마지막 1년, 수시와 정시 중 어디에 힘을 실어야 할지 모르겠다.</li>
+        <li>지금 성적과 생기부로 어느 대학, 어느 학과까지 가능한지 알고 싶다.</li>
+        <li>입시 상담은 받아 봤지만 그래서 겨울에 무엇을 공부해야 하는지는 듣지 못했다.</li></ul></div>
+      <div class="need"><h3>학생의 고민</h3><ul>
+        <li>내 세특과 비교과가 어떻게 짜여 있는지 스스로 판단이 안 된다.</li>
+        <li>희망 학과는 있는데 그 학과에 맞게 준비하고 있는지 모르겠다.</li>
+        <li>모든 과목을 다 할 수는 없는데, 무엇을 버리고 무엇을 잡아야 하나.</li></ul></div>
+    </div>
+    <p class="quote">2028학년도는 5등급제 내신과 통합형 수능이 처음 함께 적용되는 해입니다. 남은 1년은 정확하게 써야 합니다.</p>
+  </div></div>
+
+  <div class="band story"><div class="in">
+    <div>
+      <div class="kick">크쌤의 이야기</div>
+      <h2>고2 전과목 평균 7등급에서, 재수 후 1등급까지</h2>
+      <p>크쌤은 고3까지 방법을 찾지 못해 재수를 했습니다. 그 1년 동안 배운 것은, 마지막 1년은 ‘더 많이’가 아니라 ‘무엇을 먼저’가 결과를 바꾼다는 것입니다.</p>
+      <p>예비고3 겨울방학에는 지금까지 쌓은 것을 정확히 읽고, 남은 시간을 가장 점수가 오르는 곳에 배정합니다.</p>
+      <p class="small" style="color:inherit;opacity:.7">등급은 9등급제 기준입니다.</p>
+    </div>
+    <div class="climb" aria-label="7등급에서 1등급까지 오른 과정">
+      <div style="height:30%;background:#6b7590">7등급<span>고2 전과목 평균</span></div>
+      <div style="height:62%;background:#3f5fe0">우선순위<span>무엇을 먼저</span></div>
+      <div style="height:100%;background:var(--acc)">1등급<span>재수 후</span></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="in">
+    <div class="kick">예비고3에게 제공하는 것</div>
+    <h2>상담으로 방향을 정하고, 그 방향에 맞는 과목을 준비합니다</h2>
+    <div class="steps">
+      <div class="step"><b>생기부·세특 점검</b>지금까지 쌓은 교과 세특과 비교과가 어떤 흐름으로 짜였는지 함께 읽습니다.</div>
+      <div class="step"><b>희망 대학·학과 상담</b>현재 내신·모의고사와 생기부로 수시·정시 중 유리한 길을 정합니다.</div>
+      <div class="step"><b>과목 우선순위</b>목표 전형의 반영 과목과 수능 최저 기준에서 거꾸로 계산해, 왜 이 과목인지 정합니다.</div>
+      <div class="step"><b>방학 실행과 매일 점검</b>정해진 비중대로 인강·자습을 배치하고 매일 기록으로 확인합니다.</div>
+    </div>
+    <div class="two">
+      <div class="offer"><b>왜 특정 과목을 먼저 준비하나요</b>교과전형은 고3 1학기까지의 내신이, 정시는 수능 영역별 점수가 결과를 가릅니다. 목표 대학이 요구하는 수능 최저(예: 한양대 추천형 3개 영역 각 3등급, 경희대 지역균형 2개 영역 합 5, 서울시립대 지역균형 3개 영역 합 7)를 맞출 과목이 겨울방학의 1순위가 됩니다.</div>
+      <div class="offer"><b>꼭 알아 둘 변화</b>교과전형은 대부분 졸업예정자(현역)만 지원할 수 있고, 일부 대학은 정시에서도 학생부를 반영합니다. 그래서 고3 1학기 내신과 수능을 함께 설계해야 합니다.</div>
+    </div>
+    <p class="src">수능 최저 기준은 각 대학 2028학년도 시행계획 기준이며, 모집요강 발표 후 다시 확인합니다.</p>
+  </div></div>
+</section>
+</main>
+
+<!-- ============ 공통: 매일 관리 ============ -->
+<section class="band mod" id="daily"><div class="in">
+  <div class="kick">세 학년 모두 · 매일 이렇게 관리합니다</div>
+  <h2>계획을 쓰고, 칸마다 재고, 매일 학부모님께 보고합니다</h2>
+  <div class="sched" aria-label="하루 시간표">
+    <div style="width:9%;background:var(--acc)"><b>08:00</b>오늘 계획 작성 20분</div>
+    <div style="width:20%;background:#2443d6"><b>08:20~11:00</b>자습 (설계된 과목)</div>
+    <div style="width:9%;background:#6b7590"><b>11~12</b>점심 (한솥도시락 신청)</div>
+    <div style="width:31%;background:#1a2f97"><b>12:00~16:00</b>영어 특강 (희망자) 또는 개인 공부</div>
+    <div style="width:31%;background:#3f5fe0"><b>16:00~20:00</b>인강 · 본인 수업</div>
+  </div>
+  <p class="small">금·토·일은 주중에 밀린 분량을 끝까지 완주하는 날입니다.</p>
+  <div class="mng">
+    <div class="frame"><img src="img/consult.jpg" alt="초기 상담지 화면: 과목별 모의고사와 내신 등급, 크쌤 처방 메모"><p>첫 상담: 등급과 습관을 기록하고 크쌤이 처방합니다</p></div>
+    <div class="frame"><img src="img/report.jpg" alt="학부모 일일 리포트 화면: 오늘 순공 시간, 평균 완성도, 크쌤 한마디"><p>매일 저녁: 학부모님께 가는 일일 리포트</p></div>
+  </div>
+  <div class="frame" style="margin-top:24px"><img src="img/plan2m.jpg" alt="두 달 계획 화면: 과목별 교재와 강의 진척도"><p>두 달 계획: 과목별로 끝낼 분량과 지금 진척도를 한눈에</p></div>
+  <p class="small">화면 속 학생 이름과 기록은 가상의 예시입니다.</p>
+</div></section>
+
+<section class="band recruit" id="join"><div class="in">
+  <h2>크쌤 설계관리반 모집 안내</h2>
+  <p>소수 정예로 운영합니다. 상담 순서대로 자리가 정해집니다.</p>
+  <dl>
+    <div><dt>대상</dt><dd>예비고1 · 예비고2 · 예비고3</dd></div>
+    <div><dt>정원</dt><dd>15명 한정</dd></div>
+    <div><dt>기간</dt><dd>2027년 1월 ~ 2월</dd></div>
+    <div><dt>운영 시간</dt><dd>08:00 ~ 20:00</dd></div>
+    <div><dt>수강료</dt><dd class="blank">확정 후 기재</dd></div>
+    <div><dt>상담 신청</dt><dd class="blank">연락처 확정 후 기재</dd></div>
+  </dl>
+  <p class="small" style="color:#fff;opacity:.75;margin-top:22px">학원명 · 학원 등록번호 · 교습과정: 확정 후 기재. 점심 도시락은 신청자에 한해 별도 비용입니다.</p>
+</div></section>
+
+<script>
+{
+const U=[
+ ["연세대 추천형","1단계 교과100(5배수) → 2단계 교과80 + 서류20","전 과목 (융합선택·체육·예술은 감점 방식)",1],
+ ["고려대 학교추천","교과80 + 서류20","전 교과 모든 과목",1],
+ ["서강대 지역균형","교과90 + 출결10","체육·예술 제외 전 과목",1],
+ ["성균관대 추천인재","정량70(공통35 + 선택35) + 정성30","공통·선택 과목 모두",1],
+ ["한양대 추천형","교과60 + 학생부종합평가40","국·영·수·사·과·한국사 등급 있는 전 과목",1],
+ ["중앙대 지역균형","교과90 + 출결10","등급 있는 전 과목",1],
+ ["경희대 지역균형","교과·출결·봉사70 + 교과종합평가30","인문: 국·수·영·사 전 과목",0],
+ ["서울시립대 지역균형","교과60 + 서류40","전 학년 전 교과 석차등급 과목",1],
+ ["한국외대 교과전형","교과70 + 서류30","공식 확인 필요",0],
+ ["이화여대 교과전형","교과80 + 출결5 + 서류15","공식 확인 필요",0]];
+document.getElementById('univ').innerHTML=U.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[3]?'all':''}">${r[2]}</td></tr>`).join('');
+const G=[["연세대",[70,63,45,25,0]],["고려대",[100,95,83,67,55]]];
+document.getElementById('gscore').innerHTML=G.map(([n,v])=>{const m=Math.max(...v);return `<h3 style="margin:8px 0 10px">${n}</h3><div class="bars" style="margin:0 0 18px">`+v.map((x,i)=>`<div class="bar"><span>${i+1}등급</span><div class="t"><div class="f${i==2?' a':''}" style="width:${x/m*100}%"></div></div><em>${x}점</em></div>`).join('')+`</div>`}).join('')+`<p class="small">1→2등급 차이는 연세대 7점, 고려대 5점이지만 2→3등급은 18점, 12점, 3→4등급은 20점, 16점입니다. 각 대학 2028 교과전형 등급 점수.</p>`;
+const ids=['g1','g2','g3'];
+function show(){let h=location.hash.slice(1);if(!ids.includes(h)){try{h=localStorage.getItem('ksg')}catch(e){}}if(!ids.includes(h))h='g1';
+ ids.forEach(i=>{document.getElementById(i).hidden=i!==h;document.getElementById('t-'+i).setAttribute('aria-selected',i===h)});
+ try{localStorage.setItem('ksg',h)}catch(e){}}
+document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const id=a.getAttribute('href').slice(1);history.replaceState(null,'','#'+id);show();document.querySelector('nav.tabs').scrollIntoView({block:'start'})}));
+addEventListener('hashchange',show);
+show();
+}
+</script>
+</body>
+</html>
