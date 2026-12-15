@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/client';
 import { fmtDate, todayStr } from '@/lib/config';
 import { TEACHERS, SITES, LEC_GROUPS, LEVELS, LEVEL_HINT, INTAKE_SUBJECTS, levelOf, scoreTeacher, teacher } from '@/lib/lectures';
-import TeacherDetail, { TeacherPhoto, SiteBadge } from './TeacherDetail';
+import TeacherDetail, { TeacherPhoto, SiteBadge, CheckBadge, LectureSelect } from './TeacherDetail';
 
 const ORDER = Object.fromEntries(TEACHERS.map((t, i) => [t.id, i])); // 같은 점수면 조사 자료 순서(사이트별 대표 강사 먼저)
 const GRADES = ['', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -178,7 +178,7 @@ function Picker({ st, intake, picks, onPicks }) {
                 <TeacherPhoto t={t} size={56} />
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div className="row" style={{ gap: 6 }}><b style={{ fontSize: 17 }}>{t.name}</b>{(level || needs.length) && i < 3 && s >= 3 ? <span className="rec">추천</span> : null}{pickedIds.has(t.id) && <span className="rec on">배정됨</span>}</div>
-                  <div className="row wrap" style={{ gap: 4, marginTop: 3 }}><SiteBadge site={t.site} />{t.subject !== t.group && <span className="badge" style={{ fontSize: 12, padding: '2px 7px' }}>{t.subject}</span>}</div>
+                  <div className="row wrap" style={{ gap: 4, marginTop: 3 }}><SiteBadge site={t.site} /><CheckBadge t={t} short />{t.subject !== t.group && <span className="badge" style={{ fontSize: 12, padding: '2px 7px' }}>{t.subject}</span>}</div>
                 </div>
               </div>
               <div className="t-strength">{t.strength}</div>
@@ -214,7 +214,7 @@ function Picker({ st, intake, picks, onPicks }) {
             <div className="assign-box">
               <b>{st?.name}에게 배정</b>
               <div className="form-grid" style={{ gridTemplateColumns: '1.4fr 1fr', marginTop: 8 }}>
-                <label>들을 강좌<input placeholder={open.cur?.[0]?.[2] ? `예: ${open.cur[0][2]}` : '예: 개념 강좌'} value={form.lecture} onChange={(e) => setForm({ ...form, lecture: e.target.value })} /></label>
+                <label>들을 강좌<LectureSelect key={open.id} t={open} value={form.lecture} onChange={(v) => setForm({ ...form, lecture: v })} /></label>
                 <label>시작<input placeholder="예: 1월 1주부터" value={form.when} onChange={(e) => setForm({ ...form, when: e.target.value })} /></label>
               </div>
               <label className="ci-field" style={{ marginTop: 8 }}>학생에게 줄 한 줄 (선택)<input placeholder="예: 하루 2강, 쎈 B단계 병행" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>

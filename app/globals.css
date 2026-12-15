@@ -225,3 +225,11 @@ th { background: #f7f8fa; font-weight: 600; }
 @media (max-width: 900px) { .picker { grid-template-columns: 1fr; } .picker-side { position: static; } .ci-top, .ci-areas, .t-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .ci-top, .ci-areas, .t-grid { grid-template-columns: 1fr; } }
 @media print { body:has(.consult-sum) * { visibility: hidden; } .consult-sum, .consult-sum * { visibility: visible; } .consult-sum { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none; } .consult-sum button { display: none; } }
+/* 공식 사이트 강좌 검수 */
+.off-lec { margin-top: 4px; }
+.off-note { margin-top: 6px; font-size: 13px; color: var(--amber); background: #fff8e6; border-radius: 8px; padding: 6px 10px; }
+.off-row { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.off-row:last-child { border-bottom: 0; }
+.lec-st { flex: none; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #f1f3f6; color: var(--muted); }
+.lec-st.on { background: var(--green-soft); color: var(--green); }
+.assign-box select { width: 100%; }
