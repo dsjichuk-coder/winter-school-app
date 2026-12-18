@@ -1208,6 +1208,15 @@ header .sbt a.cur{color:var(--ink);border-bottom-color:var(--blue)}
 .mdc .ci>label{width:100%}
 .mdm{font-size:13px;color:var(--mute);margin-top:10px;min-height:20px}
 .mdm.ok{color:var(--blue);font-weight:800;font-size:15px}
+.mdb button[type=submit]:disabled{opacity:.85;cursor:wait}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;vertical-align:-3px;margin-right:8px;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.mdb[hidden]{display:none!important}
+.mdd{padding:44px 24px 34px}
+.mdk{width:64px;height:64px;border-radius:50%;background:var(--blue);color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-bottom:22px}
+.mdd h2{font-size:28px;line-height:1.3;margin:0 0 12px}
+.mdd p{font-size:16px;line-height:1.6;color:var(--ink);margin:0}
+.mdc2{display:block;width:100%;margin-top:28px;padding:17px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2045,7 +2054,7 @@ header .sbt a.cur{color:var(--ink);border-bottom-color:var(--blue)}
 <fieldset><legend>신청 특강 (여러 개 고를 수 있습니다)</legend><div class="mdc"><div class="ci"><label><input type="checkbox" name="courses" value="단어 특강" data-c="단어 특강">단어 특강<small>1/11 · 오후 1–3시</small></label><div class="rb"><label><input type="radio" name="voca_day" value="월·수반" checked>월·수반</label><label><input type="radio" name="voca_day" value="화·목반">화·목반</label></div></div><div class="ci"><label><input type="checkbox" name="courses" value="어법 특강" data-c="어법 특강">어법 특강<small>1월 · 오후 3–5시</small></label><div class="rb"><label><input type="radio" name="grammar_day" value="월·수반" checked>월·수반</label><label><input type="radio" name="grammar_day" value="화·목반">화·목반</label></div></div><div class="ci"><label><input type="checkbox" name="courses" value="내신 특강 (예비 고1)" data-c="내신 특강 (예비 고1)">내신 특강 (예비 고1)<small>2월 · 사전 신청</small></label></div><div class="ci"><label><input type="checkbox" name="courses" value="윈터스쿨" data-c="윈터스쿨">윈터스쿨<small>1–2월 · 10–22시</small></label></div></div></fieldset>
 <label>학부모 연락처<input type="tel" name="phone" inputmode="tel" placeholder="010-0000-0000" required></label>
 <label>남기실 말씀 (선택)<textarea name="memo" rows="2"></textarea></label>
-<label class="agree"><input type="checkbox" name="agree" required> 상담·안내 연락을 위해 이름과 연락처를 수집하고, 목적 달성 후 파기하는 데 동의합니다.</label><button type="submit">특강 신청하기</button><p class="mdm" id="mm" aria-live="polite"></p></form></div>
+<label class="agree"><input type="checkbox" name="agree" required> 상담·안내 연락을 위해 이름과 연락처를 수집하고, 목적 달성 후 파기하는 데 동의합니다.</label><button type="submit">특강 신청하기</button><p class="mdm" id="mm" aria-live="polite"></p></form><div class="mdb mdd" id="mdd" hidden><button type="button" class="mdx" aria-label="닫기">×</button><div class="mdk">✓</div><h2 id="mdt"></h2><p id="mds"></p><button type="button" class="mdc2 mdx2">확인</button></div></div>
 
 
 
@@ -2097,11 +2106,11 @@ $('xday').innerHTML=[['10:00 – 12:00','공부',2],['12:00 – 13:00','점심',
 
   window.addEventListener('hashchange',show);show();
   const EP="https://script.google.com/macros/s/AKfycbxeGltsNSyT251tiqSy6vwAjX0UyezRRNP6DdT1lmHIjX3QiyjKo6KLdRXf_Rfyqr0o/exec", MODE="in";
-  const md=document.getElementById('mdl'),mf=document.getElementById('mf'),mm=document.getElementById('mm');
-  const openM=it=>{if(it){if(MODE==='in'){for(const c of mf.querySelectorAll('[data-c]'))if(c.dataset.c===it)c.checked=true;}else{const s=document.getElementById('it');if(s)s.value=it;}}mm.textContent='';mm.className='mdm';md.hidden=false;document.body.style.overflow='hidden';};
+  const md=document.getElementById('mdl'),mf=document.getElementById('mf'),mm=document.getElementById('mm'),mdd=document.getElementById('mdd'),sb=mf.querySelector('button[type=submit]'),sbt=sb.textContent;
+  const openM=it=>{if(it){if(MODE==='in'){for(const c of mf.querySelectorAll('[data-c]'))if(c.dataset.c===it)c.checked=true;}else{const s=document.getElementById('it');if(s)s.value=it;}}mm.textContent='';mm.className='mdm';mf.hidden=false;mdd.hidden=true;md.hidden=false;document.body.style.overflow='hidden';};
   const closeM=()=>{md.hidden=true;document.body.style.overflow='';};
   document.addEventListener('click',e=>{const a=e.target.closest('a[href="#apply"]');if(a){e.preventDefault();openM(a.dataset.it);}});
-  md.addEventListener('click',e=>{if(e.target===md||e.target.closest('.mdx'))closeM();});
+  md.addEventListener('click',e=>{if(e.target===md||e.target.closest('.mdx')||e.target.closest('.mdx2'))closeM();});
   mf.addEventListener('submit',async e=>{e.preventDefault();
     const fd=new FormData(mf);
     const need=[...mf.querySelectorAll('[required]')].find(x=>x.type==='checkbox'?!x.checked:!x.value.trim());
@@ -2110,9 +2119,13 @@ $('xday').innerHTML=[['10:00 – 12:00','공부',2],['12:00 – 13:00','점심',
       fd.set('courses',cs.map(c=>c==='단어 특강'?c+' '+fd.get('voca_day'):c==='어법 특강'?c+' '+fd.get('grammar_day'):c).join(', '));fd.delete('voca_day');fd.delete('grammar_day');}
     fd.delete('agree');fd.set('page',location.hash);
     if(!EP){mm.className='mdm ok';mm.textContent='시안이라 실제로 접수되지는 않습니다.';return;}
-    mm.textContent='보내는 중…';
-    try{await fetch(EP,{method:'POST',mode:'no-cors',body:new URLSearchParams(fd)});mm.className='mdm ok';mm.textContent=MODE==='in'?'신청이 접수되었습니다. 감사합니다!':'신청이 접수되었습니다. 원장이 직접 연락드리겠습니다.';mf.reset();}
+    mm.textContent='';sb.disabled=true;sb.innerHTML='<span class="spin"></span>'+(MODE==='in'?'특강 신청 중…':'상담 신청 중…');
+    try{await fetch(EP,{method:'POST',mode:'no-cors',keepalive:true,body:new URLSearchParams(fd)});
+      document.getElementById('mdt').innerHTML=MODE==='in'?'특강 신청이<br>접수되었습니다.':'상담 신청이<br>접수되었습니다.';
+      document.getElementById('mds').innerHTML=MODE==='in'?'확인 후 학원에서 안내 문자를 드리겠습니다.<br>감사합니다.':'원장이 직접 연락드리겠습니다.<br>감사합니다.';
+      mf.reset();mf.hidden=true;mdd.hidden=false;mdd.scrollTop=0;}
     catch(err){mm.textContent='전송에 실패했습니다. 잠시 후 다시 시도해 주세요.';}
+    finally{sb.disabled=false;sb.textContent=sbt;}
   });
 }
 </script>
